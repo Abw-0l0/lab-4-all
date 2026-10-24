@@ -1,4 +1,5 @@
-const acorn = require('acorn'); const { simulate } = require('../runtime.js');
+import * as acorn from 'acorn';
+import { simulate } from '../lib/event-loop/runtime.js';
 const cases = {
 basic: `console.log('A');
 setTimeout(() => console.log('B'), 0);
