@@ -1,0 +1,7 @@
+{
+  "name": "event-loop-lab",
+  "version": "0.1.0",
+  "description": "Animated JavaScript event loop visualizer",
+  "scripts": { "test": "node tests/run-tests.js" },
+  "devDependencies": { "acorn": "8.11.3" }
+}
