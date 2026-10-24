@@ -241,21 +241,28 @@ export function createController(root: HTMLElement) {
   }
 
   // ----- event loop ring -----
-  type PhaseInfo = { chip: string; kind: string; title: string; desc: string; top: string; bot: string; arc: string | null; angle: number | null };
+  type PhaseInfo = { chip: string; kind: string; title: string; desc: string; arc: string | null; angle: number | null };
   const PH: Record<Phase, PhaseInfo> = {
-    sync: { chip: "Running script", kind: "fn", title: "Running the script", desc: "Synchronous code runs first, top to bottom.", top: "running", bot: "script", arc: "a-sync", angle: 30 },
-    micro: { chip: "Microtask", kind: "micro", title: "Running a microtask", desc: "The loop won’t move on until the microtask queue is empty.", top: "running", bot: "microtask", arc: "a-micro", angle: 180 },
-    macro: { chip: "Macrotask", kind: "timer", title: "Running a macrotask", desc: "Just one task, then microtasks get checked again.", top: "running", bot: "macrotask", arc: "a-macro", angle: 300 },
-    loop: { chip: "Event loop", kind: "micro", title: "Checking the queues", desc: "Stack is empty. Microtasks first, then one macrotask.", top: "checking", bot: "queues", arc: null, angle: null },
-    done: { chip: "Done", kind: "global", title: "All done", desc: "Nothing left to run and nothing waiting.", top: "program", bot: "finished", arc: null, angle: 0 },
+    sync: { chip: "Running script", kind: "fn", title: "Running the script", desc: "Synchronous code runs first, top to bottom.", arc: "a-sync", angle: 30 },
+    micro: { chip: "Microtask", kind: "micro", title: "Running a microtask", desc: "The loop won’t move on until the microtask queue is empty.", arc: "a-micro", angle: 180 },
+    macro: { chip: "Macrotask", kind: "timer", title: "Running a macrotask", desc: "Just one task, then microtasks get checked again.", arc: "a-macro", angle: 300 },
+    loop: { chip: "Event loop", kind: "micro", title: "Checking the queues", desc: "Stack is empty. Microtasks first, then one macrotask.", arc: null, angle: null },
+    done: { chip: "Done", kind: "global", title: "All done", desc: "Nothing left to run and nothing waiting.", arc: null, angle: 0 },
   };
   let spin: gsap.core.Tween | null = null;
+  const ring = root.querySelector<SVGSVGElement>("#ring")!;
   const orbit = root.querySelector<SVGGElement>("#orbit")!;
-  const arcs = () => root.querySelectorAll("#ring .arc");
+  const arcs = () => ring.querySelectorAll(".arc");
   function setChip(text: string, kind: string) {
     const c = $("phaseChip");
     c.querySelector("span")!.textContent = text;
     c.querySelector("i")!.style.background = `var(--k-${kind})`;
+  }
+  // the ring is small, so the phase's explanation lives in its tooltip and accessible label
+  function setRingLabel(text: string) {
+    ring.setAttribute("aria-label", text);
+    const t = ring.querySelector<SVGTitleElement>("title") ?? ring.insertBefore(document.createElementNS("http://www.w3.org/2000/svg", "title"), ring.firstChild);
+    t.textContent = text;
   }
   function setLoop(s: Step | null) {
     arcs().forEach((a) => a.classList.remove("on"));
@@ -264,21 +271,15 @@ export function createController(root: HTMLElement) {
       spin = null;
     }
     if (!s) {
-      $("loopTitle").textContent = "Waiting to start";
-      $("loopDesc").textContent = "Press Run to start the program.";
-      root.querySelector("#ringTop")!.textContent = "script";
-      root.querySelector("#ringBot")!.textContent = "idle";
+      setRingLabel("Event loop: waiting to start. Press Run to start the program.");
       gsap.set(orbit, { rotation: 0, svgOrigin: "64 64" });
       $("clock").textContent = "t = 0 ms";
       return;
     }
     const p = PH[s.phase] || PH.sync;
     setChip(p.chip, p.kind);
-    $("loopTitle").textContent = p.title;
-    $("loopDesc").textContent = p.desc;
-    root.querySelector("#ringTop")!.textContent = p.top;
-    root.querySelector("#ringBot")!.textContent = p.bot;
-    if (p.arc) root.querySelector("#ring ." + p.arc)!.classList.add("on");
+    setRingLabel(`Event loop: ${p.title}. ${p.desc}`);
+    if (p.arc) ring.querySelector("." + p.arc)!.classList.add("on");
     if (s.phase === "loop") {
       arcs().forEach((a) => a.classList.add("on"));
       if (!reduced) spin = gsap.to(orbit, { rotation: "+=360", svgOrigin: "64 64", duration: 1.6, ease: "none", repeat: -1 });
@@ -343,7 +344,7 @@ export function createController(root: HTMLElement) {
   });
   on(document, "keydown", (e) => {
     const t = e.target as HTMLElement;
-    if (!running || t === editor || t.tagName === "SELECT" || (t.tagName === "INPUT" && (t as HTMLInputElement).type !== "range")) return;
+    if (!running || t === editor || t.tagName === "SELECT" || t.tagName === "SUMMARY" || (t.tagName === "INPUT" && (t as HTMLInputElement).type !== "range")) return;
     if (e.key === "ArrowRight") {
       e.preventDefault();
       pause();

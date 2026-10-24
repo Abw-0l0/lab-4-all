@@ -229,28 +229,20 @@ body {
   --err: #ff7a7a;
   --hl: rgba(157, 180, 255, 0.1);
   --mono: var(--font-mono);
-  --gap: 0.7em;
-  --ring: 6.2em;
+  --gap: 0.65em;
 
-  font-size: clamp(12.5px, calc(1.1vh + 0.35vw), 20px);
+  /* scales mostly with height (the tight dimension), capped by width so narrow windows still fit */
+  font-size: clamp(12.5px, min(2.05vh, 1.25vw), 24px);
   line-height: 1.45;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  padding: 0.9em 1.6em 0.8em;
+  padding: 0.75em 1.4em 0.9em;
   display: grid;
-  gap: var(--gap);
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.85fr) minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "head head head"
-    "narr narr narr"
-    "code stack web"
-    "code stack loop"
-    "code console console"
-    "queues queues queues"
-    "foot foot foot";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 0.55em;
   background: #000;
   color: var(--ink);
 }
@@ -259,18 +251,12 @@ body {
 .el-lab *::after {
   box-sizing: border-box;
 }
-/* the board wrapper only exists for the controller; its zones sit in the page grid */
-.el-lab #board {
-  display: contents;
-}
 
-/* ---------- header ---------- */
+/* ---------- top bar: title · playback · example + run ---------- */
 .el-lab .lab-head {
-  grid-area: head;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1em;
+  gap: 0.6em 1.4em;
   min-width: 0;
 }
 .el-lab .lab-title {
@@ -295,7 +281,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.35em;
-  font-size: 2em;
+  font-size: 1.75em;
   line-height: 1;
   font-weight: 200;
   letter-spacing: -0.04em;
@@ -310,92 +296,178 @@ body {
   height: 0.85em;
   flex: none;
 }
-.el-lab .lab-actions {
+.el-lab .lab-play {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.35em;
   min-width: 0;
 }
-.el-lab .lab-actions .pill {
-  min-height: 2.8em;
-  font-size: 0.95em;
+.el-lab .lab-play .ctrl {
+  width: 2.5em;
+  height: 2.5em;
 }
-.el-lab #preset {
-  width: 17em;
-  min-width: 0;
+.el-lab .lab-play .ctrl.primary {
+  width: 3.3em;
 }
-
-/* ---------- narration bar: what just happened + playback ---------- */
-.el-lab .lab-narr {
-  grid-area: narr;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.6em 1.6em;
-  padding: 0.75em 1em 0.75em 1.1em;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1.2em;
+.el-lab .lab-play .ctrl svg {
+  width: 0.95em;
+  height: 0.95em;
 }
-.el-lab .narr-text {
-  min-width: 0;
-}
-.el-lab .narr-text .chip {
-  float: left;
-  margin: 0.1em 0.75em 0 0;
-}
-.el-lab #note {
-  margin: 0;
-  min-height: 2.9em;
-  max-width: 95ch;
-  font-size: 1.07em;
-  line-height: 1.45;
-  color: #fff;
-}
-.el-lab #note.error {
-  color: var(--err);
-}
-.el-lab .narr-ctrl {
+.el-lab .lab-meta {
   display: flex;
   flex-direction: column;
-  gap: 0.45em;
-  width: 27em;
-}
-.el-lab .transport {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-}
-.el-lab .transport .ctrl {
-  width: 2.6em;
-  height: 2.6em;
-}
-.el-lab .transport .ctrl.primary {
-  width: 3.4em;
-}
-.el-lab .transport .ctrl svg {
-  width: 1em;
-  height: 1em;
-}
-.el-lab #counter {
-  flex: 1;
-  text-align: right;
-  font-size: 0.85em;
+  margin: 0 0.4em 0 0.5em;
+  font-size: 0.8em;
+  line-height: 1.3;
   color: var(--muted);
   white-space: nowrap;
 }
-.el-lab #speed {
-  min-height: 2.6em;
-  padding: 0 2.2em 0 0.9em;
-  font-size: 0.85em;
-  background-position: right 0.8em center;
+.el-lab #counter {
+  color: var(--ink);
 }
-.el-lab #scrub {
+.el-lab #clock {
+  font-family: var(--mono);
+  font-size: 0.95em;
+}
+.el-lab #speed {
+  min-height: 2.5em;
+  padding: 0 2em 0 0.8em;
+  font-size: 0.85em;
+  background-position: right 0.7em center;
+}
+.el-lab .lab-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-left: auto;
+  min-width: 0;
+}
+.el-lab .lab-actions .pill {
+  min-height: 2.6em;
+  font-size: 0.92em;
+}
+.el-lab #preset {
+  width: 15em;
+  min-width: 0;
+}
+
+/* "?" popover: colour key + keyboard shortcuts */
+.el-lab .lab-help {
+  position: relative;
+}
+.el-lab .lab-help summary {
+  list-style: none;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  border: 1px solid #1f1f1f;
+  background: #0a0a0a;
+  color: var(--color-soft);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 0.92em;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.el-lab .lab-help summary::-webkit-details-marker {
+  display: none;
+}
+.el-lab .lab-help summary:hover,
+.el-lab .lab-help[open] summary {
+  border-color: #3a3a3a;
+  color: #fff;
+}
+.el-lab .lab-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6em);
+  z-index: 60;
+  width: 22em;
+  padding: 0.9em 1em 1em;
+  border-radius: 1em;
+  border: 1px solid #2a2a2a;
+  background: #0c0c0c;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.el-lab .pop-h {
+  margin: 0 0 0.5em;
+  font-size: 0.75em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.el-lab .pop-h + .legend {
+  margin-bottom: 1em;
+}
+.el-lab .pop-keys {
+  margin: 0;
+  line-height: 1.9;
+}
+.el-lab .legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35em 1em;
+}
+.el-lab .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--ink);
+}
+.el-lab .legend i {
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 0.2em;
+  display: inline-block;
+}
+.el-lab kbd {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 0.35em;
+  background: var(--sunk);
+  color: var(--ink);
+}
+
+/* thin timeline under the top bar */
+.el-lab .lab-scrub {
   width: 100%;
+  height: 0.9em;
   margin: 0;
   accent-color: var(--color-accent);
 }
+.el-lab .lab-scrub:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- narration: loop ring + phase + what just happened ---------- */
+.el-lab .lab-narr {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+  padding: 0 0.2em;
+}
+.el-lab #ring {
+  flex: none;
+  width: 2.6em;
+  height: 2.6em;
+}
+.el-lab #ring .track { fill: none; stroke: var(--line); stroke-width: 14; }
+.el-lab #ring .arc { fill: none; stroke-width: 14; stroke-linecap: round; opacity: 0.25; transition: opacity 0.3s; }
+.el-lab #ring .arc.on { opacity: 1; }
+.el-lab #ring .a-sync { stroke: var(--k-fn); }
+.el-lab #ring .a-micro { stroke: var(--k-micro); }
+.el-lab #ring .a-macro { stroke: var(--k-timer); }
+.el-lab #ring .dot { fill: #fff; }
 .el-lab .chip {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
@@ -414,8 +486,37 @@ body {
   background: var(--k-global);
   display: inline-block;
 }
+/* two lines reserved so the board below never jumps when a note wraps */
+.el-lab #note {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  min-height: 2.9em;
+  display: flex;
+  align-items: center;
+  font-size: 1.05em;
+  line-height: 1.4;
+  color: #fff;
+}
+.el-lab #note.error {
+  color: var(--err);
+}
 
-/* ---------- zones (code panel uses the same shell) ---------- */
+/* ---------- board: code │ call stack + console │ web APIs + queues ---------- */
+.el-lab .lab-main {
+  min-height: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+.el-lab .col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  min-height: 0;
+}
+
 .el-lab .zone {
   position: relative;
   min-width: 0;
@@ -424,8 +525,8 @@ body {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1.2em;
-  padding: 0.7em 0.85em 0.8em;
+  border-radius: 1.1em;
+  padding: 0.65em 0.8em 0.75em;
   transition:
     border-color 0.25s,
     box-shadow 0.25s;
@@ -443,8 +544,8 @@ body {
   min-width: 0;
   flex: none;
 }
-.el-lab .zone-h h2,
-.el-lab .zone-h h3 {
+.el-lab .zone h2,
+.el-lab .zone h3 {
   margin: 0;
   font-size: 0.95em;
   font-weight: 600;
@@ -454,36 +555,53 @@ body {
   gap: 0.5em;
   white-space: nowrap;
 }
-.el-lab .zone-h h3 i {
+.el-lab .zone h3 i {
   width: 0.7em;
   height: 0.7em;
   border-radius: 0.2em;
   background: var(--zc);
   display: inline-block;
 }
-.el-lab .zone-h span {
+.el-lab .zone-h span,
+.el-lab .lane-h span {
   min-width: 0;
-  font-size: 0.82em;
+  font-size: 0.8em;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.el-lab .z-code { grid-area: code; padding: 0.7em 0 0; }
+/* Space follows content: the stack and Web APIs are sized for the most the examples ever hold
+   (4 frames, 2 rows of timers); the console and the queues take whatever height is left. */
+.el-lab .z-code { padding: 0.65em 0 0; }
 .el-lab .z-code .zone-h { padding: 0 1em; }
-/* tall enough for 4 frames (the most any example reaches), so the top frame is never cut off */
-.el-lab .z-stack { grid-area: stack; --zc: var(--k-fn); min-height: 19em; }
-.el-lab .z-web { grid-area: web; --zc: var(--k-timer); }
-.el-lab .z-loop { grid-area: loop; --zc: var(--k-micro); }
-.el-lab .z-console { grid-area: console; --zc: var(--k-global); }
+.el-lab .z-stack { flex: 0 0 19.6em; --zc: var(--k-fn); }
+.el-lab .z-console { flex: 1 1 0; min-height: 6em; --zc: var(--k-global); }
+.el-lab .z-web { flex: 0 0 10.8em; --zc: var(--k-timer); }
+/* three timers per row, so the 6 the examples can start fit in two rows */
+.el-lab .z-web .card { flex: 1 1 7em; min-width: 6em; }
 .el-lab .z-micro { --zc: var(--k-micro); }
 .el-lab .z-macro { --zc: var(--k-timer); }
 .el-lab .lab-queues {
-  grid-area: queues;
+  flex: 1 1 0;
+  min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--gap);
-  min-width: 0;
+}
+.el-lab .next-out::after {
+  content: " ↑";
+}
+
+/* queues as columns, like the stack: the card at the top runs next */
+.el-lab .slots.queue {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-content: stretch;
+}
+.el-lab .queue .card {
+  flex: none;
+  max-width: none;
 }
 
 /* ---------- code ---------- */
@@ -506,7 +624,7 @@ body {
   resize: none;
   border: 0;
   background: transparent;
-  padding: 0.3em 1.2em 0.8em;
+  padding: 0.2em 1.2em 0.8em;
   tab-size: 2;
   white-space: pre;
 }
@@ -515,11 +633,11 @@ body {
 }
 .el-lab .code-wrap:focus-within {
   box-shadow: inset 0 0 0 2px var(--color-accent);
-  border-radius: 0 0 1.2em 1.2em;
+  border-radius: 0 0 1.1em 1.1em;
 }
 .el-lab #codeview {
   display: none;
-  padding: 0.2em 0 0.8em;
+  padding: 0.1em 0 0.8em;
 }
 .el-lab.running #editor {
   display: none;
@@ -564,7 +682,7 @@ body {
   min-height: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: 0.45em;
   align-content: flex-start;
   overflow: auto;
 }
@@ -572,40 +690,22 @@ body {
   flex-direction: column-reverse;
   flex-wrap: nowrap;
   justify-content: flex-start;
-  gap: 0.45em;
   padding: 0.45em;
   border-radius: 0.7em;
   background: var(--sunk);
   border: 1px dashed var(--line);
 }
-.el-lab .z-web .slots {
-  min-height: 3.4em;
-}
 .el-lab .queue {
-  flex: none;
-  position: relative;
-  min-height: 3.9em;
   padding: 0.45em;
-  border-radius: 0.8em;
+  border-radius: 0.7em;
   background: var(--sunk);
   border: 1px dashed var(--line);
-}
-.el-lab .z-micro,
-.el-lab .z-macro {
-  padding-bottom: 1.75em;
-}
-.el-lab .queue-out {
-  position: absolute;
-  left: 1.6em;
-  bottom: 0.45em;
-  font-size: 0.72em;
-  color: var(--muted);
 }
 .el-lab .empty {
   color: var(--muted);
   font-size: 0.85em;
   align-self: center;
-  padding: 0.3em 0.3em;
+  padding: 0.3em;
 }
 .el-lab .z-stack .empty {
   margin: auto 0;
@@ -618,14 +718,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.05em;
-  padding: 0.45em 0.75em 0.45em 0.8em;
+  padding: 0.42em 0.7em 0.42em 0.75em;
   border-radius: 0.6em;
   border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
   border-left: 0.28em solid var(--c);
   background: color-mix(in srgb, var(--c) 10%, var(--surface));
   min-width: 6.5em;
   flex: 0 1 12em;
-  max-width: 16em;
+  max-width: 15em;
   will-change: transform;
 }
 .el-lab .z-stack .card {
@@ -666,58 +766,20 @@ body {
   z-index: 50;
 }
 
-/* ---------- loop ring ---------- */
-.el-lab .loop-body {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  flex: 1;
-  min-height: 0;
-}
-.el-lab #ring {
-  flex: none;
-  width: var(--ring);
-  height: var(--ring);
-}
-.el-lab #ring .track { fill: none; stroke: var(--line); stroke-width: 10; }
-.el-lab #ring .arc { fill: none; stroke-width: 10; stroke-linecap: round; opacity: 0.25; transition: opacity 0.3s; }
-.el-lab #ring .arc.on { opacity: 1; }
-.el-lab #ring .a-sync { stroke: var(--k-fn); }
-.el-lab #ring .a-micro { stroke: var(--k-micro); }
-.el-lab #ring .a-macro { stroke: var(--k-timer); }
-.el-lab #ring .dot { fill: #fff; }
-.el-lab #ring text { font-family: var(--font-sans); font-size: 11px; fill: var(--muted); }
-.el-lab .loop-text {
-  min-width: 0;
-}
-.el-lab .loop-text strong {
-  display: block;
-  font-size: 1em;
-  color: #fff;
-}
-.el-lab .loop-text p {
-  margin: 0.15em 0 0;
-  font-size: 0.85em;
-  color: var(--muted);
-}
-.el-lab .clock {
-  font-family: var(--mono);
-}
-
 /* ---------- console ---------- */
 .el-lab #console {
   flex: 1;
-  min-height: 2.2em;
+  min-height: 0;
   font-family: var(--mono);
   font-size: 0.87em;
   background: var(--sunk);
   border-radius: 0.7em;
-  padding: 0.35em 0;
+  padding: 0.3em 0;
   overflow: auto;
   border: 1px solid var(--line-soft);
 }
 .el-lab .cl {
-  padding: 0.12em 0.9em;
+  padding: 0.1em 0.9em;
   border-bottom: 1px solid var(--line-soft);
   white-space: pre-wrap;
   word-break: break-word;
@@ -729,133 +791,147 @@ body {
 .el-lab .cl.warn { color: var(--warn); }
 .el-lab .cl.error { color: var(--err); }
 
-/* ---------- footer: colour key + shortcuts ---------- */
-.el-lab .lab-foot {
-  grid-area: foot;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.3em 1.2em;
-  font-size: 0.8em;
-  color: var(--muted);
-}
-.el-lab .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em 1.1em;
-}
-.el-lab .legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-}
-.el-lab .legend i {
-  width: 0.75em;
-  height: 0.75em;
-  border-radius: 0.2em;
-  display: inline-block;
-}
-.el-lab kbd {
-  font-family: var(--mono);
-  font-size: 0.92em;
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  padding: 0 0.35em;
-  background: var(--sunk);
-  color: var(--ink);
-}
-
-/* ---------- narrower screens: same pieces, two columns, still one screen ---------- */
-@media (max-width: 1023px) {
-  .el-lab {
-    --ring: 4.6em;
-    padding: 0.7em 0.9em;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1.2fr) auto auto auto minmax(0, 0.8fr);
-    grid-template-areas:
-      "head head"
-      "narr narr"
-      "code code"
-      "stack web"
-      "stack loop"
-      "queues queues"
-      "console console";
-  }
-  .el-lab .lab-foot {
+/* ---------- medium screens: short top bar labels ---------- */
+@media (max-width: 1279px) {
+  .el-lab .lab-back span {
     display: none;
   }
-  .el-lab .lab-narr {
-    grid-template-columns: minmax(0, 1fr);
+  .el-lab .lab-head {
+    gap: 0.6em 1em;
   }
-  .el-lab .narr-ctrl {
-    width: auto;
-  }
-  .el-lab .z-stack .slots {
-    min-height: 6em;
+  .el-lab #preset {
+    width: 12.5em;
   }
 }
+
+/* ---------- narrower screens: playback wraps to its own row, board becomes a grid ---------- */
+@media (max-width: 1023px) {
+  .el-lab {
+    padding: 0.7em 0.9em;
+  }
+  .el-lab .lab-head {
+    flex-wrap: wrap;
+  }
+  .el-lab .lab-play {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .el-lab .lab-meta {
+    flex-direction: row;
+    gap: 0.8em;
+    margin-right: auto;
+  }
+  .el-lab .lab-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.2fr) auto auto auto minmax(0, 0.8fr);
+    grid-template-areas:
+      "code code"
+      "stack web"
+      "micro micro"
+      "macro macro"
+      "console console";
+  }
+  .el-lab .col,
+  .el-lab .lab-queues {
+    display: contents;
+  }
+  .el-lab .z-code { grid-area: code; }
+  .el-lab .z-console { grid-area: console; min-height: 0; }
+  .el-lab .z-stack { grid-area: stack; min-height: 19em; }
+  .el-lab .z-web { grid-area: web; }
+  .el-lab .z-micro { grid-area: micro; }
+  .el-lab .z-macro { grid-area: macro; }
+
+  /* here the queues run as lanes: label on the left, cards in a row, the head of the lane runs next */
+  .el-lab .lane {
+    display: grid;
+    grid-template-columns: 6.8em minmax(0, 1fr);
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.5em 0.6em 0.5em 0.8em;
+  }
+  .el-lab .lane-h {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25em;
+    margin: 0;
+  }
+  .el-lab .next-out::after {
+    content: " ▸";
+  }
+  .el-lab .slots.queue {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 3.6em;
+    align-content: center;
+  }
+  .el-lab .queue .card {
+    flex: 0 1 12em;
+    max-width: 15em;
+  }
+}
+
+/* ---------- phones: rows stay one card tall and swipe sideways when full ---------- */
 @media (max-width: 640px) {
   .el-lab {
     --gap: 0.5em;
     font-size: 12.5px;
+    padding: 0.6em 0.7em;
   }
   .el-lab .lab-back,
-  .el-lab .zone-h span:not(.clock),
+  .el-lab .zone-h span,
+  .el-lab .lane-h span,
   .el-lab .z-code .zone-h,
-  .el-lab .loop-text p {
+  .el-lab .chip {
     display: none;
   }
   .el-lab .lab-title h1 {
-    font-size: 1.6em;
+    font-size: 1.5em;
   }
   .el-lab #preset {
-    width: 11.5em;
+    width: 11em;
   }
-  .el-lab .z-code {
-    padding-top: 0.4em;
+  .el-lab .lab-actions {
+    gap: 0.35em;
+  }
+  .el-lab .lab-pop {
+    position: fixed;
+    top: 3.6em;
+    left: 0.7em;
+    right: 0.7em;
+    width: auto;
   }
   .el-lab #note {
-    min-height: 4.35em;
+    min-height: 4.2em;
     font-size: 1em;
   }
-  .el-lab .narr-text .chip {
-    display: none;
-  }
-  /* phones: rows stay one card tall and swipe sideways when full, so nothing pushes the console off screen */
-  .el-lab {
-    --ring: 3.6em;
-    padding: 0.6em 0.7em;
-    grid-template-rows: auto auto minmax(4.5em, 1fr) auto auto auto minmax(4em, 0.75fr);
+  .el-lab .lab-main {
+    grid-template-rows: minmax(4.5em, 1fr) auto auto auto minmax(4em, 0.75fr);
   }
   .el-lab .zone {
-    padding: 0.55em 0.65em 0.6em;
+    padding: 0.5em 0.6em 0.55em;
     border-radius: 1em;
   }
-  .el-lab .lab-narr {
-    padding: 0.6em 0.75em;
-    gap: 0.45em;
+  .el-lab .z-code {
+    padding-top: 0.3em;
   }
-  .el-lab .lab-queues {
-    grid-template-columns: minmax(0, 1fr);
+  .el-lab .lane {
+    grid-template-columns: 6.5em minmax(0, 1fr);
   }
   .el-lab .z-web .slots,
-  .el-lab .queue {
+  .el-lab .slots.queue {
+    align-items: flex-start;
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-    min-height: 3.3em;
+    min-height: 3.2em;
   }
-  .el-lab .z-micro,
-  .el-lab .z-macro {
-    padding-bottom: 0.6em;
-  }
-  .el-lab .queue-out,
   .el-lab .z-stack .card .sub {
     display: none;
   }
-  .el-lab .card {
+  .el-lab .card,
+  .el-lab .z-web .card,
+  .el-lab .queue .card {
     min-width: 5.5em;
     max-width: 8.5em;
     flex: none;
