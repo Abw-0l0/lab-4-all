@@ -11,7 +11,7 @@ export interface Card {
 export interface OutLine {
   id: string;
   text: string;
-  level: "log" | "info" | "warn" | "error";
+  level: "log" | "warn" | "error";
 }
 
 export interface Step {
@@ -33,4 +33,4 @@ export interface SimResult {
   error?: string;
 }
 
-export function simulate(src: string, acornLib: { parse: (...args: never[]) => unknown }): SimResult;
+export function simulate(src: string, acornLib: typeof import("acorn")): SimResult;

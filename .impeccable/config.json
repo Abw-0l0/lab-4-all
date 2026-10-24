@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "app/globals.css"
+        ],
+        "createdAt": "2026-10-24T16:49:43.584Z",
+        "reason": "Claude judgment: event-loop card stripes encode card kind (matches the colour legend) and .ln.on is the running-line gutter marker; both carried over from the original Event Loop Lab"
+      }
+    ]
+  }
+}

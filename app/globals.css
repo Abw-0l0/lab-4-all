@@ -1,0 +1,622 @@
+@import "tailwindcss";
+
+/* palette and type copied from portfolio-current; the k-* colours are the event-loop kinds */
+@theme {
+  --font-sans: "Hanken Grotesk Variable", "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --color-ink: #000000;
+  --color-card: #0c0c0c;
+  --color-line: #1c1c1c;
+  --color-muted: #6b6b6b;
+  --color-soft: #8a8a8a;
+  --color-body: #a8a8a8;
+  --color-accent: #9db4ff;
+
+  --color-k-global: #8796ab;
+  --color-k-fn: #6f94ff;
+  --color-k-native: #3cc4b2;
+  --color-k-async: #f06ea9;
+  --color-k-micro: #a68bff;
+  --color-k-timer: #f2a93b;
+  --color-k-net: #5cc977;
+}
+
+html,
+body {
+  margin: 0;
+  background: #000000;
+  color: #e6e6e6;
+  height: 100%;
+  overflow: hidden;
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer base {
+  button,
+  select,
+  textarea,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+/* shared components live in a layer so Tailwind utilities can override them */
+@layer components {
+  .nav-item {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 0;
+    background: none;
+    border: 0;
+    font-size: 16px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  .nav-item:hover {
+    font-weight: 600 !important;
+    color: #ffffff !important;
+  }
+  /* reserves the bold width so hovering does not shift neighbours */
+  .nav-item::after {
+    content: attr(data-t);
+    font-weight: 600;
+    height: 0;
+    visibility: hidden;
+    overflow: hidden;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .ctrl {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 22px;
+    border: 1px solid #1f1f1f;
+    background: #0a0a0a;
+    color: #8a8a8a;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .ctrl:hover:not(:disabled) {
+    border-color: #3a3a3a;
+    color: #ffffff;
+  }
+  .ctrl:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .ctrl.primary {
+    width: 56px;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+  }
+  .ctrl.primary:hover:not(:disabled) {
+    color: #000000;
+    background: #dcdcdc;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    border: 1px solid #1f1f1f;
+    background: #0a0a0a;
+    color: #a8a8a8;
+    font: inherit;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .pill:hover {
+    border-color: #3a3a3a;
+    color: #ffffff;
+  }
+  .pill.primary {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #000000;
+    font-weight: 600;
+  }
+  .pill.primary:hover {
+    background: #dcdcdc;
+    color: #000000;
+  }
+  select.pill {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238a8a8a' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+  }
+  select.pill option {
+    background: #0c0c0c;
+    color: #e6e6e6;
+  }
+
+  /* hidden scrollbars for the full-screen frames, like the portfolio's project screen */
+  .no-bar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ---------- home: topic rows ---------- */
+  .topic {
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease;
+  }
+  .topic .arrow {
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      color 0.25s ease;
+  }
+  a.topic:hover {
+    background-color: #0c0c0c;
+    border-color: #2e2e2e;
+  }
+  a.topic:hover .arrow,
+  a.topic:focus-visible .arrow {
+    transform: translateX(6px);
+    color: var(--color-accent);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* =====================================================================
+   Event loop lab. These classes are written as HTML strings by
+   lib/event-loop/controller.ts, so they stay plain CSS (not Tailwind).
+   ===================================================================== */
+.el-lab {
+  --surface: var(--color-card);
+  --sunk: #060606;
+  --ink: #e6e6e6;
+  --muted: #8a8a8a;
+  --line: #1f1f1f;
+  --line-soft: #161616;
+  --k-global: var(--color-k-global);
+  --k-fn: var(--color-k-fn);
+  --k-native: var(--color-k-native);
+  --k-async: var(--color-k-async);
+  --k-micro: var(--color-k-micro);
+  --k-timer: var(--color-k-timer);
+  --k-net: var(--color-k-net);
+  --warn: #f2a93b;
+  --err: #ff7a7a;
+  --hl: rgba(157, 180, 255, 0.1);
+  --mono: var(--font-mono);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* code */
+.el-lab #editor {
+  display: block;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  background: transparent;
+  padding: 12px 18px 14px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.el-lab #editor:focus-visible {
+  outline: none;
+}
+.el-lab .code-wrap:focus-within {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  border-radius: 0 0 18px 18px;
+}
+.el-lab #codeview {
+  display: none;
+  height: 100%;
+  overflow: auto;
+  padding: 10px 0 14px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.el-lab.running #editor {
+  display: none;
+}
+.el-lab.running #codeview {
+  display: block;
+}
+.el-lab .ln {
+  display: flex;
+  white-space: pre;
+  padding-right: 14px;
+  transition: background-color 0.2s;
+  min-width: max-content;
+}
+.el-lab .ln .n {
+  width: 3.2em;
+  flex: none;
+  text-align: right;
+  padding-right: 1em;
+  color: var(--muted);
+  opacity: 0.6;
+  user-select: none;
+}
+.el-lab .ln.on {
+  background: var(--hl);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.el-lab .ln.on .n {
+  opacity: 1;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.el-lab .tk-k { color: var(--k-async); }
+.el-lab .tk-s { color: var(--k-native); }
+.el-lab .tk-c { color: var(--muted); font-style: italic; }
+.el-lab .tk-n { color: var(--k-timer); }
+.el-lab .tk-f { color: var(--k-fn); }
+
+/* narration */
+.el-lab .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.el-lab .chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--k-global);
+  display: inline-block;
+}
+.el-lab #note.error {
+  color: var(--err);
+}
+.el-lab #scrub {
+  width: 100%;
+  accent-color: var(--color-accent);
+}
+.el-lab kbd {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--sunk);
+  color: var(--ink);
+}
+
+/* runtime board: fills the column on large screens */
+.el-lab .board {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* the loop row never shrinks below the ring (header + 120px ring); spare height goes to the stack and the console */
+  grid-template-rows: auto minmax(182px, 1fr) auto auto minmax(110px, 1fr);
+  grid-template-areas: "stack webapi" "stack loop" "micro micro" "macro macro" "console console";
+}
+.el-lab .zone {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 12px 14px 14px;
+  position: relative;
+  min-height: 0;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.el-lab .zone.changed {
+  border-color: var(--zc, var(--k-fn));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zc, var(--k-fn)) 18%, transparent);
+}
+.el-lab .zone-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.el-lab .zone-h h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.el-lab .zone-h h3 i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--zc);
+  display: inline-block;
+}
+.el-lab .zone-h span {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: right;
+}
+.el-lab .z-stack { grid-area: stack; --zc: var(--k-fn); display: flex; flex-direction: column; }
+.el-lab .z-web { grid-area: webapi; --zc: var(--k-timer); }
+.el-lab .z-loop { grid-area: loop; --zc: var(--k-micro); }
+.el-lab .z-micro { grid-area: micro; --zc: var(--k-micro); }
+.el-lab .z-macro { grid-area: macro; --zc: var(--k-timer); }
+.el-lab .z-console { grid-area: console; --zc: var(--k-global); display: flex; flex-direction: column; }
+
+.el-lab .slots {
+  min-height: 52px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: flex-start;
+}
+.el-lab .z-stack .slots {
+  flex: 1;
+  min-height: 180px;
+  overflow-y: auto;
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--sunk);
+  border: 1px dashed var(--line);
+}
+.el-lab .queue {
+  position: relative;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--sunk);
+  border: 1px dashed var(--line);
+  min-height: 64px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: visible;
+}
+.el-lab .queue::after {
+  content: "Next out";
+  position: absolute;
+  left: 10px;
+  bottom: -18px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.el-lab .z-micro,
+.el-lab .z-macro {
+  padding-bottom: 26px;
+}
+.el-lab .empty {
+  color: var(--muted);
+  font-size: 13px;
+  align-self: center;
+  padding: 6px 4px;
+}
+.el-lab .z-stack .empty {
+  align-self: center;
+  margin: auto 0;
+  text-align: center;
+}
+
+.el-lab .card {
+  --c: var(--k-fn);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 11px 7px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  border-left: 4px solid var(--c);
+  background: color-mix(in srgb, var(--c) 10%, var(--surface));
+  min-width: 0;
+  flex: none;
+  max-width: 260px;
+  will-change: transform;
+}
+.el-lab .z-stack .card {
+  max-width: none;
+  width: 100%;
+}
+.el-lab .card .lab {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .card .sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.el-lab .card.top {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.el-lab .k-global { --c: var(--k-global); }
+.el-lab .k-fn { --c: var(--k-fn); }
+.el-lab .k-native { --c: var(--k-native); }
+.el-lab .k-async { --c: var(--k-async); }
+.el-lab .k-micro { --c: var(--k-micro); }
+.el-lab .k-timer { --c: var(--k-timer); }
+.el-lab .k-net { --c: var(--k-net); }
+.el-lab .ghost {
+  position: fixed !important;
+  margin: 0 !important;
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* loop ring */
+.el-lab .z-loop {
+  display: flex;
+  flex-direction: column;
+}
+.el-lab .loop-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+.el-lab #ring {
+  flex: none;
+  width: 120px;
+  height: 120px;
+}
+.el-lab #ring .track { fill: none; stroke: var(--line); stroke-width: 10; }
+.el-lab #ring .arc { fill: none; stroke-width: 10; stroke-linecap: round; opacity: 0.25; transition: opacity 0.3s; }
+.el-lab #ring .arc.on { opacity: 1; }
+.el-lab #ring .a-sync { stroke: var(--k-fn); }
+.el-lab #ring .a-micro { stroke: var(--k-micro); }
+.el-lab #ring .a-macro { stroke: var(--k-timer); }
+.el-lab #ring .dot { fill: #ffffff; }
+.el-lab #ring text { font-family: var(--font-sans); font-size: 10px; fill: var(--muted); }
+.el-lab .loop-text strong {
+  display: block;
+  font-size: 15px;
+  color: #ffffff;
+}
+.el-lab .loop-text p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.el-lab .clock {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* console */
+.el-lab #console {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--sunk);
+  border-radius: 10px;
+  padding: 6px 0;
+  min-height: 70px;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+}
+.el-lab .cl {
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: flex;
+  gap: 10px;
+}
+.el-lab .cl:last-child { border-bottom: 0; }
+.el-lab .cl .ix { color: var(--muted); opacity: 0.7; flex: none; width: 1.6em; text-align: right; }
+.el-lab .cl.warn { color: var(--warn); }
+.el-lab .cl.error { color: var(--err); }
+
+/* short laptop screens: tighten the board so it still fits without scrolling */
+@media (min-width: 1024px) and (max-height: 940px) {
+  .el-lab .board {
+    gap: 10px;
+    grid-template-rows: auto minmax(152px, 1fr) auto auto minmax(94px, 1fr);
+  }
+  .el-lab .zone {
+    padding: 10px 12px 12px;
+  }
+  .el-lab .zone-h {
+    margin-bottom: 6px;
+  }
+  .el-lab .z-micro,
+  .el-lab .z-macro {
+    padding-bottom: 22px;
+  }
+  .el-lab .queue {
+    min-height: 54px;
+    padding: 6px;
+  }
+  .el-lab #ring {
+    width: 96px;
+    height: 96px;
+  }
+  .el-lab #console {
+    min-height: 40px;
+  }
+}
+
+/* below the two-column breakpoint the page scrolls inside the full-screen frame */
+@media (max-width: 1023px) {
+  .el-lab .board {
+    grid-template-rows: none;
+  }
+  .el-lab #console {
+    max-height: 220px;
+  }
+}
+@media (max-width: 560px) {
+  .el-lab .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stack" "loop" "webapi" "micro" "macro" "console";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .zone,
+  .el-lab .ln,
+  .el-lab #ring .arc,
+  .topic,
+  .topic .arrow {
+    transition: none;
+  }
+}
