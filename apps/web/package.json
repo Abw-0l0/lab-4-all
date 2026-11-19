@@ -16,7 +16,7 @@
     "@fontsource/ibm-plex-mono": "^5.2.0",
     "acorn": "8.11.3",
     "gsap": "3.12.5",
-    "next": "16.4.2",
+    "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
