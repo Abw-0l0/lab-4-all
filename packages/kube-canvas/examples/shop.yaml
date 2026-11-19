@@ -1,0 +1,60 @@
+# A tiny two-service workload for the kube-canvas quickstart.
+#
+#   kubectl apply -f examples/shop.yaml
+#
+# It gives the graph one of everything worth looking at: a Deployment that owns a
+# ReplicaSet that owns pods, a Service whose selector matches them, and a second
+# Service whose selector matches nothing — so you can watch a stale selection
+# edge appear the moment you apply it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels:
+    app: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+        tier: frontend
+    spec:
+      containers:
+        - name: web
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# Deliberately broken: nothing carries app=web-typo, so this Service selects
+# nothing and shows up with no endpoints. Fix the selector and watch the edges
+# appear.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-typo
+spec:
+  selector:
+    app: web-typo
+  ports:
+    - port: 80
+      targetPort: 80

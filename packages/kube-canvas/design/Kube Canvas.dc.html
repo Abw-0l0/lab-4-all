@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#08090A; }
+  a { color:#3ECFC4; text-decoration:none; }
+  a:hover { color:#7FE3DA; }
+  @keyframes kc-pulse { 0%,100% { opacity:.35 } 50% { opacity:1 } }
+  @keyframes kc-dash { to { background-position-x:-16px } }
+  @keyframes kc-caret { 0%,49% { opacity:1 } 50%,100% { opacity:0 } }
+</style>
+</helmet>
+
+<div style="background:#08090A; color:#DDE5E3; font-family:'IBM Plex Sans',system-ui,sans-serif; padding:56px; display:flex; flex-direction:column; gap:64px; align-items:flex-start">
+
+  <div style="display:flex; flex-direction:column; gap:8px">
+    <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#56666A">kube-canvas · interface specification</div>
+    <div style="font-size:34px; font-weight:600; letter-spacing:-.02em">A live cluster you can watch</div>
+    <div style="font-size:15px; color:#8A9A9D; max-width:640px; text-wrap:pretty">Main view, detail drawer, empty and error states, the visual language for edges and pod phases, motion specs, and the token set. The canvas below is running — it replays a four-beat scenario on a loop.</div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">01 / MAIN VIEW</div>
+      <div style="font-size:13px; color:#56666A">1440 × 900 · dark theme (primary)</div>
+      <div style="flex:1"></div>
+      <div style="display:flex; gap:8px; align-items:center">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A; letter-spacing:.08em">SCENARIO</div>
+        <sc-for list="{{ beats }}" as="b" hint-placeholder-count="4">
+          <button onClick="{{ b.go }}" style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:5px 10px; border-radius:5px; border:1px solid #2C363B; background:#0E1113; color:#8A9A9D; cursor:pointer" style-hover="border-color:#3ECFC4; color:#DDE5E3">{{ b.label }}</button>
+        </sc-for>
+        <button onClick="{{ toggleRun }}" style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:5px 12px; border-radius:5px; border:1px solid #2C363B; background:#151A1D; color:#DDE5E3; cursor:pointer" style-hover="border-color:#3ECFC4">{{ runLabel }}</button>
+      </div>
+    </div>
+
+    <div style="width:1440px; height:900px; background:#0E1113; border:1px solid #232B2F; border-radius:10px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 40px 120px rgba(0,0,0,.6)">
+
+      <div style="height:44px; flex:none; background:#0B0E10; border-bottom:1px solid #1E2529; display:flex; align-items:center; padding:0 14px; gap:14px">
+        <div style="display:flex; gap:6px; align-items:center">
+          <div style="width:9px; height:9px; border-radius:50%; background:#2C363B"></div>
+          <div style="width:9px; height:9px; border-radius:50%; background:#2C363B"></div>
+          <div style="width:9px; height:9px; border-radius:50%; background:#2C363B"></div>
+        </div>
+        <div style="width:1px; height:18px; background:#1E2529"></div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">kube-canvas</div>
+        <div style="display:flex; align-items:center; gap:7px; padding:3px 9px; border:1px solid #1E5B54; border-radius:20px; background:#0C1A19">
+          <div style="width:6px; height:6px; border-radius:50%; background:#3ECFC4; animation:kc-pulse 2.4s ease-in-out infinite"></div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">watching · kind-dev</div>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">{{ evtRate }}</div>
+        <div style="flex:1"></div>
+        <div style="display:flex; gap:4px; padding:2px; background:#0E1113; border:1px solid #1E2529; border-radius:6px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 10px; border-radius:4px; background:#1D2528; color:#DDE5E3">graph</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 10px; border-radius:4px; color:#56666A">tree</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 10px; border-radius:4px; color:#56666A">events</div>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A; border:1px solid #1E2529; border-radius:6px; padding:4px 9px">◐ dark</div>
+      </div>
+
+      <div style="flex:1; display:flex; min-height:0">
+
+        <div style="width:240px; flex:none; background:#0B0E10; border-right:1px solid #1E2529; display:flex; flex-direction:column">
+          <div style="padding:12px 12px 10px; border-bottom:1px solid #1E2529; display:flex; flex-direction:column; gap:7px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.14em; color:#56666A">NAMESPACE</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; background:#151A1D; border:1px solid #2C363B; border-radius:6px">
+              <div style="display:flex; align-items:center; gap:8px">
+                <div style="width:7px; height:7px; background:#3ECFC4; transform:rotate(45deg)"></div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; color:#DDE5E3">default</div>
+              </div>
+              <div style="color:#56666A; font-size:11px">▾</div>
+            </div>
+            <div style="display:flex; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">
+              <div style="padding:2px 6px; border:1px solid #1E2529; border-radius:4px">kube-system</div>
+              <div style="padding:2px 6px; border:1px solid #1E2529; border-radius:4px">monitoring</div>
+            </div>
+          </div>
+          <div style="padding:12px 12px 6px; display:flex; align-items:center; justify-content:space-between">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.14em; color:#56666A">MANIFESTS</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">~/dev/shop</div>
+          </div>
+          <div style="flex:1; overflow:hidden; padding:0 6px; display:flex; flex-direction:column; gap:1px">
+            <sc-for list="{{ files }}" as="f" hint-placeholder-count="9">
+              <div style="display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:5px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:#8A9A9D; cursor:default" style-hover="background:#141A1D; color:#DDE5E3">
+                <div style="width:12px; color:#56666A; font-size:10px; text-align:center">{{ f.icon }}</div>
+                <div style="flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:{{ f.pad }}px">{{ f.name }}</div>
+                <div style="font-size:9px; color:{{ f.tintColor }}">{{ f.tint }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:10px 12px; border-top:1px solid #1E2529; display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">
+            <div>{{ podCount }} pods · 3 nodes</div>
+            <div>◧ collapse</div>
+          </div>
+        </div>
+
+        <div style="flex:1; min-width:0; display:flex; flex-direction:column">
+
+          <div onMouseLeave="{{ hoverOut }}" style="flex:1; position:relative; overflow:hidden; background:#0E1113; background-image:radial-gradient(#181F22 1px, transparent 1px); background-size:24px 24px">
+
+            <sc-for list="{{ ownEdges }}" as="e" hint-placeholder-count="14">
+              <div style="position:absolute; left:0; top:0; height:0; z-index:2; border-top:1.5px solid #37474E; transform-origin:0 50%; transition:transform 420ms cubic-bezier(.2,.7,.2,1), opacity 200ms linear; width:{{ e.len }}px; opacity:{{ e.o }}; transform:translate({{ e.x }}px,{{ e.y }}px) rotate({{ e.deg }}deg) scaleX({{ e.k }})"></div>
+            </sc-for>
+
+            <sc-for list="{{ selEdges }}" as="e" hint-placeholder-count="10">
+              <div style="position:absolute; left:0; top:0; height:0; z-index:2; border-top:1.5px dashed #6E8FB8; transform-origin:0 50%; transition:transform 420ms cubic-bezier(.2,.7,.2,1), opacity 200ms linear; width:{{ e.len }}px; opacity:{{ e.o }}; transform:translate({{ e.x }}px,{{ e.y }}px) rotate({{ e.deg }}deg) scaleX({{ e.k }})"></div>
+            </sc-for>
+
+            <sc-for list="{{ badEdges }}" as="e" hint-placeholder-count="1">
+              <div style="position:absolute; left:0; top:0; height:0; z-index:2; border-top:2px dashed #E85F52; transform-origin:0 50%; transition:transform 420ms cubic-bezier(.2,.7,.2,1), opacity 200ms linear; width:{{ e.len }}px; opacity:{{ e.o }}; transform:translate({{ e.x }}px,{{ e.y }}px) rotate({{ e.deg }}deg) scaleX({{ e.k }})"></div>
+            </sc-for>
+            <sc-for list="{{ badEdges }}" as="e" hint-placeholder-count="1">
+              <div style="position:absolute; left:0; top:0; z-index:5; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#1A0F0E; border:1px solid #E85F52; color:#E85F52; font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:14px; text-align:center; transition:opacity 200ms linear; opacity:{{ e.o }}; transform:translate({{ e.mx }}px,{{ e.my }}px)">✕</div>
+            </sc-for>
+
+            <sc-for list="{{ edgeHits }}" as="e" hint-placeholder-count="24">
+              <div onMouseEnter="{{ e.on }}" style="position:absolute; left:0; top:0; height:13px; margin-top:-6px; z-index:3; cursor:crosshair; width:{{ e.len }}px; transform-origin:0 50%; transform:translate({{ e.x }}px,{{ e.y }}px) rotate({{ e.deg }}deg) scaleX({{ e.k }})"></div>
+            </sc-for>
+
+            <sc-for list="{{ hotEdges }}" as="e" hint-placeholder-count="0">
+              <div style="position:absolute; left:0; top:0; height:0; z-index:7; transform-origin:0 50%; width:{{ e.len }}px; border-top-width:{{ e.w }}px; border-top-style:{{ e.dash }}; border-top-color:{{ e.color }}; transform:translate({{ e.x }}px,{{ e.y }}px) rotate({{ e.deg }}deg)"></div>
+            </sc-for>
+            <sc-for list="{{ hotEdges }}" as="e" hint-placeholder-count="0">
+              <div style="position:absolute; left:0; top:0; z-index:8; width:13px; height:13px; margin:-7px 0 0 -7px; border-radius:50%; border:2px solid {{ e.color }}; background:#0E1113; transform:translate({{ e.x }}px,{{ e.y }}px)"></div>
+            </sc-for>
+            <sc-for list="{{ hotEdges }}" as="e" hint-placeholder-count="0">
+              <div style="position:absolute; left:0; top:0; z-index:8; width:13px; height:13px; margin:-7px 0 0 -7px; border-radius:3px; border:2px solid {{ e.color }}; background:#0E1113; transform:translate({{ e.x2 }}px,{{ e.y2 }}px)"></div>
+            </sc-for>
+            <sc-for list="{{ hotEdges }}" as="e" hint-placeholder-count="0">
+              <div style="position:absolute; left:0; top:0; z-index:9; margin:-15px 0 0 -1px; padding:5px 9px; border-radius:6px; background:#05070800; background-color:#0A0E10; border:1px solid {{ e.color }}; white-space:nowrap; display:flex; align-items:center; gap:7px; box-shadow:0 6px 22px rgba(0,0,0,.7); transform:translate({{ e.mx }}px,{{ e.my }}px)">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">{{ e.from }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:{{ e.color }}">— {{ e.label }} →</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#DDE5E3">{{ e.to }}</div>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ nodeBoxes }}" as="n" hint-placeholder-count="3">
+              <div style="position:absolute; z-index:1; border:1px solid #263036; border-radius:12px; background:#111619; box-shadow:inset 0 1px 0 rgba(255,255,255,.02); left:{{ n.x }}px; top:{{ n.y }}px; width:{{ n.w }}px; height:{{ n.h }}px">
+                <div style="display:flex; align-items:center; gap:8px; padding:10px 12px 0">
+                  <div style="width:10px; height:10px; border:1.5px solid #6E8085; border-radius:2px"></div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#C3CFD1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ n.id }}</div>
+                  <div style="flex:1"></div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">{{ n.load }}</div>
+                </div>
+                <div style="padding:4px 12px 0; font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.1em; color:#3E4B50">NODE · {{ n.role }} · Ready</div>
+              </div>
+            </sc-for>
+
+            <div style="position:absolute; z-index:1; left:40px; top:378px; width:430px; height:104px; border:1.5px dashed #3A464B; border-radius:12px; background:repeating-linear-gradient(135deg,#0F1315 0 8px,#12171A 8px 16px)">
+              <div style="padding:9px 12px 0; display:flex; gap:8px; align-items:center">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.12em; color:#6E8085">HOLDING AREA · UNSCHEDULED</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#3E4B50">no node assigned yet</div>
+              </div>
+            </div>
+
+            <sc-for list="{{ ctrls }}" as="c" hint-placeholder-count="7">
+              <div onMouseEnter="{{ c.on }}" style="position:absolute; z-index:4; border-radius:8px; display:flex; flex-direction:column; justify-content:center; gap:3px; padding:0 12px; transition:opacity 200ms linear, transform 320ms cubic-bezier(.2,.7,.2,1), border-color 200ms linear; left:{{ c.x }}px; top:{{ c.y }}px; width:{{ c.w }}px; height:{{ c.h }}px; background:{{ c.bg }}; border:1px solid {{ c.bc }}; opacity:{{ c.o }}; transform:scale({{ c.s }})">
+                <div style="display:flex; align-items:center; gap:7px">
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.1em; color:{{ c.kindColor }}">{{ c.kind }}</div>
+                  <div style="flex:1"></div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">{{ c.scale }}</div>
+                </div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-decoration:{{ c.strike }}">{{ c.name }}</div>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ svcs }}" as="s" hint-placeholder-count="3">
+              <div onMouseEnter="{{ s.on }}" style="position:absolute; z-index:4; box-sizing:border-box; border-radius:8px; background:#101820; padding:8px 11px; display:flex; flex-direction:column; gap:3px; transition:opacity 200ms linear, border-color 200ms linear; border:1px solid {{ s.bc }}; opacity:{{ s.o }}; left:{{ s.x }}px; top:{{ s.y }}px; width:{{ s.w }}px">
+                <div style="display:flex; align-items:center; gap:6px">
+                  <div style="width:8px; height:8px; border:1.5px dashed #6E8FB8; border-radius:50%"></div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.1em; color:#6E8FB8">SERVICE</div>
+                </div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">{{ s.name }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:{{ s.epColor }}">{{ s.endpoints }}</div>
+              </div>
+            </sc-for>
+
+            <sc-for list="{{ pods }}" as="p" hint-placeholder-count="14">
+              <div onClick="{{ p.select }}" onMouseEnter="{{ p.on }}" style="position:absolute; z-index:4; left:0; top:0; width:58px; height:58px; border-radius:9px; box-sizing:border-box; padding:6px; display:flex; flex-direction:column; justify-content:space-between; cursor:pointer; transform-origin:50% 50%; transition:transform 520ms cubic-bezier(.2,.7,.2,1), opacity 320ms linear, background 300ms linear, border-color 300ms linear; background:{{ p.bg }}; border:{{ p.border }}; opacity:{{ p.o }}; transform:translate({{ p.x }}px,{{ p.y }}px) scale({{ p.s }})">
+                <div style="display:flex; align-items:flex-start; justify-content:space-between">
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:{{ p.fg }}">{{ p.glyph }}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; padding:0 3px; border-radius:3px; color:{{ p.rsFg }}; background:{{ p.rsBg }}">{{ p.rsLabel }}</div>
+                </div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; color:#8A9A9D; word-break:break-all; text-decoration:{{ p.strike }}">{{ p.short }}</div>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="height:46px; flex:none; background:#0B0E10; border-top:1px solid #1E2529; display:flex; align-items:center; gap:22px; padding:0 16px; overflow:hidden">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">LEGEND</div>
+            <div style="display:flex; align-items:center; gap:9px">
+              <div style="width:26px; border-top:1.5px solid #37474E"></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">owns</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:9px">
+              <div style="width:26px; border-top:1.5px dashed #6E8FB8"></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">selects</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:9px">
+              <div style="width:26px; border-top:2px dashed #E85F52"></div>
+              <div style="width:14px; height:14px; border-radius:50%; border:1px solid #E85F52; color:#E85F52; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:12px; text-align:center">✕</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">selects, not ready</div>
+            </div>
+            <div style="width:1px; height:20px; background:#1E2529"></div>
+            <sc-for list="{{ legendPhases }}" as="l" hint-placeholder-count="6">
+              <div style="display:flex; align-items:center; gap:7px">
+                <div style="width:16px; height:16px; border-radius:4px; box-sizing:border-box; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:14px; background:{{ l.bg }}; border:{{ l.border }}; color:{{ l.fg }}">{{ l.glyph }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">{{ l.label }}</div>
+              </div>
+            </sc-for>
+            <div style="flex:1"></div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#3E4B50">↻n = restarts</div>
+          </div>
+
+          <div style="height:280px; flex:none; background:#0A0D0E; border-top:1px solid #1E2529; display:flex; flex-direction:column">
+            <div style="height:30px; flex:none; display:flex; align-items:center; gap:12px; padding:0 14px; border-bottom:1px solid #14191B">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3; border-bottom:1px solid #3ECFC4; padding-bottom:6px; margin-top:6px">zsh</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">logs: web-7d9b</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">+</div>
+              <div style="flex:1"></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#3E4B50">▾ collapse terminal</div>
+            </div>
+            <div style="flex:1; overflow:hidden; padding:10px 14px; display:flex; flex-direction:column; gap:2px; justify-content:flex-end">
+              <sc-for list="{{ term }}" as="t" hint-placeholder-count="8">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:17px; color:{{ t.color }}">{{ t.text }}</div>
+              </sc-for>
+              <div style="display:flex; gap:8px; align-items:center; padding-top:4px">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4">➜ shop</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">{{ typed }}</div>
+                <div style="width:7px; height:15px; background:#3ECFC4; animation:kc-caret 1s step-end infinite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">02 / DETAIL DRAWER</div>
+      <div style="font-size:13px; color:#56666A">460px, slides over the canvas from the right · opens on pod, node or controller click</div>
+    </div>
+    <div style="display:flex; gap:28px; align-items:flex-start">
+      <div style="width:460px; height:812px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:-30px 0 80px rgba(0,0,0,.5)">
+        <div style="padding:14px 16px 12px; border-bottom:1px solid #1E2529; display:flex; flex-direction:column; gap:10px">
+          <div style="display:flex; align-items:center; gap:10px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">POD</div>
+            <div style="flex:1"></div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">⌘⏎ exec</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">✕</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px">
+            <div style="width:26px; height:26px; border-radius:6px; background:#1E1810; border:1.5px dashed #8A6321; color:#E0A33C; font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:23px; text-align:center">◐</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:16px; color:#DDE5E3">web-7d9b-p8ln</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; padding:3px 8px; border-radius:4px; background:#1E1810; border:1px solid #8A6321; color:#E0A33C">Running · 0/1 ready</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; padding:3px 8px; border-radius:4px; background:#1D0F0E; border:1px solid #8A342C; color:#E85F52">↻3 restarts</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; padding:3px 8px; border-radius:4px; background:#101416; border:1px solid #2C363B; color:#8A9A9D">age 4m12s</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding-top:2px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">deploy/web</div>
+            <div style="color:#37474E; font-size:11px">→</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">rs/web-7d9b</div>
+            <div style="color:#37474E; font-size:11px">→</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3; border-bottom:1px solid #3ECFC4">pod/web-7d9b-p8ln</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:2px; padding:8px 12px 0; border-bottom:1px solid #1E2529">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 10px; color:#DDE5E3; border-bottom:1px solid #3ECFC4">overview</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 10px; color:#56666A">yaml</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 10px; color:#56666A">logs</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 10px; color:#56666A">events</div>
+        </div>
+
+        <div style="flex:1; overflow:hidden; display:flex; flex-direction:column">
+          <div style="padding:14px 16px; display:grid; grid-template-columns:104px 1fr; gap:9px 12px; border-bottom:1px solid #14191B">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">node</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">ip-10-0-1-27</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">pod IP</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">10.244.1.37</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">host IP</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">10.0.1.27</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">QoS</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">Burstable</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">image</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3; word-break:break-all">ghcr.io/shop/web:2.4.1</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">probe</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#E0A33C">GET :8080/healthz · failing 503</div>
+          </div>
+
+          <div style="padding:14px 16px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid #14191B">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">LABELS</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 8px; border-radius:4px; background:#101820; border:1px solid #35506B; color:#9BB6D4">app=web</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 8px; border-radius:4px; background:#101820; border:1px solid #35506B; color:#9BB6D4">tier=frontend</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:3px 8px; border-radius:4px; background:#0F1315; border:1px solid #232D31; color:#8A9A9D">pod-template-hash=7d9b</div>
+            </div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A; text-wrap:pretty">blue-bordered labels are matched by a Service selector · hover highlights the dashed edge</div>
+          </div>
+
+          <div style="padding:14px 16px; display:flex; flex-direction:column; gap:8px; border-bottom:1px solid #14191B">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">ANNOTATIONS</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#8A9A9D; line-height:18px; word-break:break-all">kubectl.kubernetes.io/restartedAt: 2026-08-27T09:14:02Z<br>prometheus.io/scrape: "true"<br>prometheus.io/port: "9090"</div>
+          </div>
+
+          <div style="padding:14px 16px 0; display:flex; align-items:center; gap:10px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">EVENTS</div>
+            <div style="flex:1; height:1px; background:#14191B"></div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">live</div>
+          </div>
+          <div style="padding:10px 16px 16px; display:flex; flex-direction:column; gap:8px">
+            <sc-for list="{{ drawerEvents }}" as="e" hint-placeholder-count="5">
+              <div style="display:grid; grid-template-columns:34px 78px 1fr; gap:10px; align-items:baseline">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#3E4B50">{{ e.age }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:{{ e.color }}">{{ e.reason }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; line-height:16px; color:#8A9A9D; text-wrap:pretty">{{ e.msg }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="flex:none; padding:12px 16px; border-top:1px solid #1E2529; display:flex; gap:8px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:7px 12px; border-radius:6px; background:#151A1D; border:1px solid #2C363B; color:#DDE5E3">exec sh</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:7px 12px; border-radius:6px; background:#151A1D; border:1px solid #2C363B; color:#DDE5E3">port-forward</div>
+          <div style="flex:1"></div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; padding:7px 12px; border-radius:6px; background:#1D0F0E; border:1px solid #8A342C; color:#E85F52">delete</div>
+        </div>
+      </div>
+
+      <div style="width:420px; display:flex; flex-direction:column; gap:18px; padding-top:6px">
+        <div style="display:flex; flex-direction:column; gap:5px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">ownerReference as breadcrumb</div>
+          <div style="font-size:13px; line-height:20px; color:#8A9A9D; text-wrap:pretty">The chain at the top is the answer to "why does this pod exist". Each hop is clickable and re-targets the drawer; hovering a hop highlights that ownership edge on the canvas and dims everything else.</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">the drawer never covers the subject</div>
+          <div style="font-size:13px; line-height:20px; color:#8A9A9D; text-wrap:pretty">Opening it pans the canvas left by the drawer width if the selected object would fall underneath, 260ms, same easing as the slide. You always keep sight of the thing you clicked.</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">events are the teaching surface</div>
+          <div style="font-size:13px; line-height:20px; color:#8A9A9D; text-wrap:pretty">Events stream live and stay pinned to the bottom. When an event fires while the drawer is open, the matching canvas object flashes its border once at 200ms — the log line and the shape are visibly the same fact.</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">node and controller variants</div>
+          <div style="font-size:13px; line-height:20px; color:#8A9A9D; text-wrap:pretty">Same shell. A node swaps the identity block for capacity and allocatable, and the events list for scheduling decisions. A controller shows the pod template diff against the local YAML file when they have drifted.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">03 / EMPTY + ERROR</div>
+      <div style="font-size:13px; color:#56666A">canvas area only · rail, legend and terminal stay live in both</div>
+    </div>
+    <div style="display:flex; gap:24px">
+
+      <div style="width:706px; height:440px; border:1px solid #232B2F; border-radius:10px; background:#0E1113; background-image:radial-gradient(#181F22 1px, transparent 1px); background-size:24px 24px; display:flex; align-items:center; justify-content:center">
+        <div style="width:420px; display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center">
+          <div style="display:flex; gap:10px">
+            <div style="width:44px; height:44px; border-radius:9px; border:1.5px dashed #232B2F; background:#0F1315"></div>
+            <div style="width:44px; height:44px; border-radius:9px; border:1.5px dashed #232B2F; background:#0F1315"></div>
+            <div style="width:44px; height:44px; border-radius:9px; border:1.5px dashed #232B2F; background:#0F1315"></div>
+          </div>
+          <div style="font-family:'IBM Plex Sans',sans-serif; font-size:20px; font-weight:600; color:#DDE5E3">Namespace <span style="font-family:'IBM Plex Mono',monospace; color:#3ECFC4">default</span> is empty</div>
+          <div style="font-size:13px; line-height:20px; color:#8A9A9D; text-wrap:pretty">The cluster is reachable and three nodes are Ready. There is nothing scheduled here yet. Apply a manifest from the rail, or run a command below — whatever appears will animate in.</div>
+          <div style="display:flex; gap:8px; padding-top:2px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 12px; border-radius:6px; background:#151A1D; border:1px solid #2C363B; color:#DDE5E3">kubectl apply -f shop/</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 12px; border-radius:6px; background:#0E1113; border:1px solid #232B2F; color:#8A9A9D">switch namespace</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#3E4B50; padding-top:6px">watching · 0 objects · 3 nodes Ready</div>
+        </div>
+      </div>
+
+      <div style="width:706px; height:440px; border:1px solid #3A1F1B; border-radius:10px; background:#0F0B0B; background-image:repeating-linear-gradient(135deg,rgba(232,95,82,.035) 0 10px,transparent 10px 20px); display:flex; align-items:center; justify-content:center">
+        <div style="width:452px; display:flex; flex-direction:column; gap:16px">
+          <div style="display:flex; align-items:center; gap:10px">
+            <div style="width:22px; height:22px; border-radius:50%; border:2px solid #E85F52; color:#E85F52; font-family:'IBM Plex Mono',monospace; font-size:12px; line-height:19px; text-align:center">✕</div>
+            <div style="font-family:'IBM Plex Sans',sans-serif; font-size:20px; font-weight:600; color:#DDE5E3">No cluster to watch</div>
+          </div>
+          <div style="font-size:13px; line-height:20px; color:#9AA6A5; text-wrap:pretty">kube-canvas could not reach an API server. Everything below the canvas still works — the terminal is a normal shell, so you can fix this from here.</div>
+          <div style="display:flex; flex-direction:column; gap:1px; border:1px solid #2A1A18; border-radius:8px; overflow:hidden">
+            <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; background:#150F0F">
+              <div style="width:14px; height:14px; border-radius:3px; border:1.5px solid #E85F52; color:#E85F52; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; text-align:center">✕</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3; flex:1">~/.kube/config</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#E85F52">not found</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; background:#12100E">
+              <div style="width:14px; height:14px; border-radius:3px; border:1.5px dashed #8A6321; color:#E0A33C; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; text-align:center">◐</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3; flex:1">https://127.0.0.1:6443</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#E0A33C">connection refused</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; padding:11px 13px; background:#0F1315">
+              <div style="width:14px; height:14px; border-radius:3px; border:1.5px dotted #47565B; color:#6E8085; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; text-align:center">○</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#8A9A9D; flex:1">retrying every 3s</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#56666A">attempt 7</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 12px; border-radius:6px; background:#151A1D; border:1px solid #2C363B; color:#DDE5E3">kind create cluster</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 12px; border-radius:6px; background:#0F1315; border:1px solid #232B2F; color:#8A9A9D">choose kubeconfig…</div>
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 12px; border-radius:6px; background:#0F1315; border:1px solid #232B2F; color:#8A9A9D">retry now</div>
+          </div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#5E4A47; text-wrap:pretty">The last known graph stays on screen behind this panel at 12% opacity, frozen and desaturated, so you can see what you lost sight of.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">04 / VISUAL LANGUAGE</div>
+      <div style="font-size:13px; color:#56666A">every meaning carries shape or line style as well as hue</div>
+    </div>
+    <div style="display:flex; gap:24px; align-items:stretch">
+
+      <div style="width:520px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:22px; display:flex; flex-direction:column; gap:18px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">EDGE TYPES</div>
+        <div style="display:flex; flex-direction:column; gap:16px">
+          <div style="display:flex; gap:16px; align-items:flex-start">
+            <div style="width:88px; padding-top:7px"><div style="width:88px; border-top:1.5px solid #37474E"></div></div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:3px">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">owns — 1.5px solid</div>
+              <div style="font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty">Controller down to the thing it created. Always vertical-ish, always top-down. Solid means "if I go, it goes."</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:16px; align-items:flex-start">
+            <div style="width:88px; padding-top:7px"><div style="width:88px; border-top:1.5px dashed #6E8FB8"></div></div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:3px">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">selects — 1.5px dashed</div>
+              <div style="font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty">Service to a pod whose labels match. Enters from the side, never from above. Dashed means "a label happens to agree" — delete the Service and nothing dies.</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:16px; align-items:flex-start">
+            <div style="width:88px; padding-top:1px; display:flex; align-items:center; gap:4px">
+              <div style="flex:1; border-top:2px dashed #E85F52"></div>
+              <div style="width:16px; height:16px; border-radius:50%; border:1px solid #E85F52; background:#1A0F0E; color:#E85F52; font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:14px; text-align:center">✕</div>
+            </div>
+            <div style="flex:1; display:flex; flex-direction:column; gap:3px">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#DDE5E3">selects, not ready — 2px dashed + ✕</div>
+              <div style="font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty">The selector matches but the pod is out of the endpoints list. Thicker stroke, a break marker at the midpoint, and the Service's endpoint count turns red. Three signals, none of them only colour.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:1px; background:#1E2529"></div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">RESTARTS</div>
+        <div style="display:flex; gap:22px; align-items:center">
+          <div style="display:flex; gap:12px">
+            <div style="width:58px; height:58px; border-radius:9px; box-sizing:border-box; padding:6px; background:#0E1F1E; border:1.5px solid #2A6E68; display:flex; flex-direction:column; justify-content:space-between">
+              <div style="display:flex; justify-content:space-between"><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:#3ECFC4">●</div></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#8A9A9D">x4kt</div>
+            </div>
+            <div style="width:58px; height:58px; border-radius:9px; box-sizing:border-box; padding:6px; background:#0E1F1E; border:1.5px solid #2A6E68; display:flex; flex-direction:column; justify-content:space-between">
+              <div style="display:flex; justify-content:space-between"><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:#3ECFC4">●</div><div style="font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; padding:0 3px; border-radius:3px; color:#E0A33C">↻2</div></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#8A9A9D">p8ln</div>
+            </div>
+            <div style="width:58px; height:58px; border-radius:9px; box-sizing:border-box; padding:6px; background:#0E1F1E; border:1.5px solid #2A6E68; display:flex; flex-direction:column; justify-content:space-between">
+              <div style="display:flex; justify-content:space-between"><div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:#3ECFC4">●</div><div style="font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:11px; padding:0 3px; border-radius:3px; background:#E85F52; color:#1D0F0E">↻5</div></div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#8A9A9D">z0dy</div>
+            </div>
+          </div>
+          <div style="flex:1; font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty">0 restarts: no badge at all. 1–2: amber ↻n, text only. 3+: the badge inverts to a solid fill so it survives at low zoom, and the count keeps rising. A restarting pod is still Running — the badge is the only thing that says otherwise.</div>
+        </div>
+      </div>
+
+      <div style="flex:1; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:22px; display:flex; flex-direction:column; gap:16px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">POD PHASES</div>
+        <div style="display:flex; flex-direction:column; gap:12px">
+          <sc-for list="{{ phaseSpecs }}" as="p" hint-placeholder-count="6">
+            <div style="display:flex; gap:14px; align-items:center">
+              <div style="width:58px; height:58px; flex:none; border-radius:9px; box-sizing:border-box; padding:6px; display:flex; flex-direction:column; justify-content:space-between; background:{{ p.bg }}; border:{{ p.border }}">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:{{ p.fg }}">{{ p.glyph }}</div>
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#8A9A9D; text-decoration:{{ p.strike }}">{{ p.sample }}</div>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:2px">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:{{ p.fg }}">{{ p.label }}</div>
+                <div style="font-size:12px; line-height:17px; color:#8A9A9D; text-wrap:pretty">{{ p.desc }}</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">05 / MOTION</div>
+      <div style="font-size:13px; color:#56666A">four beats, storyboarded · the canvas above plays all of them on a loop</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:16px">
+      <sc-for list="{{ storyboards }}" as="s" hint-placeholder-count="4">
+        <div style="width:1440px; box-sizing:border-box; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:20px 22px; display:flex; gap:26px; align-items:flex-start">
+          <div style="width:320px; flex:none; display:flex; flex-direction:column; gap:7px">
+            <div style="display:flex; align-items:baseline; gap:10px">
+              <div style="font-family:'IBM Plex Sans',sans-serif; font-size:16px; font-weight:600; color:#DDE5E3">{{ s.title }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">{{ s.total }}</div>
+            </div>
+            <div style="font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty">{{ s.desc }}</div>
+          </div>
+          <div style="flex:1; display:flex; gap:14px">
+            <sc-for list="{{ s.frames }}" as="f" hint-placeholder-count="4">
+              <div style="flex:1; background:#0E1113; border:1px solid #1A2124; border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px">
+                <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#3ECFC4">{{ f.t }}</div>
+                <div style="height:64px; display:flex; align-items:center; gap:0">
+                  <div style="border-top:1.5px solid #37474E; transition:width 300ms; width:{{ f.edgeW }}px; opacity:{{ f.edgeO }}"></div>
+                  <div style="width:52px; height:52px; flex:none; border-radius:9px; box-sizing:border-box; padding:6px; display:flex; align-items:flex-start; background:{{ f.bg }}; border:{{ f.border }}">
+                    <div style="font-family:'IBM Plex Mono',monospace; font-size:13px; line-height:13px; color:{{ f.fg }}">{{ f.glyph }}</div>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:2px">
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3">{{ f.label }}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:15px; color:#56666A">{{ f.note }}</div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">06 / DENSITY + LIGHT THEME</div>
+      <div style="font-size:13px; color:#56666A">compact mode engages above 60 pods · light theme is the secondary surface set</div>
+    </div>
+    <div style="display:flex; gap:24px; align-items:flex-start">
+      <div style="width:940px; box-sizing:border-box; background:#0E1113; border:1px solid #232B2F; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="display:flex; align-items:baseline; gap:12px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3">compact · 128 pods · 12 nodes</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">names drop, glyph and border survive, edges thin to 1px and bundle per controller</div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:10px">
+          <sc-for list="{{ densityNodes }}" as="n" hint-placeholder-count="12">
+            <div style="border:1px solid #263036; border-radius:8px; background:#111619; padding:8px; display:flex; flex-direction:column; gap:7px">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; color:#6E8085">{{ n.id }}</div>
+              <div style="display:flex; flex-wrap:wrap; gap:4px">
+                <sc-for list="{{ n.pods }}" as="p" hint-placeholder-count="10">
+                  <div style="width:18px; height:18px; border-radius:4px; box-sizing:border-box; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:9px; line-height:15px; background:{{ p.bg }}; border:{{ p.border }}; color:{{ p.fg }}">{{ p.glyph }}</div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="font-size:12px; line-height:18px; color:#8A9A9D; text-wrap:pretty; max-width:840px">At 150 pods the graph stops trying to show every edge. Ownership collapses into one bundled trunk per controller with a fan at the node boundary; selection edges render only for the hovered or selected Service. Anything abnormal — not ready, failed, restarting — keeps its full-strength edge and glyph at all zoom levels, so a bad pod is never the thing that got simplified away.</div>
+      </div>
+
+      <div style="flex:1; background:#F4F5F3; border:1px solid #D8DCD8; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#1A2224">light theme</div>
+        <div style="border:1px solid #C9D0CD; border-radius:10px; background:#FFFFFF; padding:10px; display:flex; flex-direction:column; gap:8px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3A4649">ip-10-0-1-14 · cpu 62%</div>
+          <div style="display:flex; gap:8px">
+            <div style="width:46px; height:46px; border-radius:8px; box-sizing:border-box; padding:5px; background:#E4F4F2; border:1.5px solid #128077; color:#0B6259; font-family:'IBM Plex Mono',monospace; font-size:12px">●</div>
+            <div style="width:46px; height:46px; border-radius:8px; box-sizing:border-box; padding:5px; background:#FBF0DC; border:1.5px dashed #A9700B; color:#8A5A05; font-family:'IBM Plex Mono',monospace; font-size:12px">◐</div>
+            <div style="width:46px; height:46px; border-radius:8px; box-sizing:border-box; padding:5px; background:#FBE7E4; border:2px solid #B0342A; color:#93271E; font-family:'IBM Plex Mono',monospace; font-size:12px">✕</div>
+            <div style="width:46px; height:46px; border-radius:8px; box-sizing:border-box; padding:5px; background:#F1F3F1; border:1.5px dotted #7A8A8D; color:#5A6A6D; font-family:'IBM Plex Mono',monospace; font-size:12px">○</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px">
+          <div style="display:flex; align-items:center; gap:9px"><div style="width:30px; border-top:1.5px solid #7A8A8D"></div><div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3A4649">owns</div></div>
+          <div style="display:flex; align-items:center; gap:9px"><div style="width:30px; border-top:1.5px dashed #3D6A99"></div><div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3A4649">selects</div></div>
+          <div style="display:flex; align-items:center; gap:9px"><div style="width:30px; border-top:2px dashed #B0342A"></div><div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3A4649">selects, not ready</div></div>
+        </div>
+        <div style="font-size:12px; line-height:18px; color:#4A5658; text-wrap:pretty">Light theme keeps identical geometry, glyphs and line styles. Only the surface and text ramps invert; state hues shift to their darker, higher-contrast pairs so every state clears 4.5:1 on white.</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:14px">
+    <div style="display:flex; align-items:baseline; gap:14px">
+      <div style="font-family:'IBM Plex Mono',monospace; font-size:12px; color:#3ECFC4; letter-spacing:.1em">07 / TOKENS</div>
+      <div style="font-size:13px; color:#56666A">colour · spacing · type · motion</div>
+    </div>
+    <div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap">
+      <sc-for list="{{ swatches }}" as="g" hint-placeholder-count="4">
+        <div style="width:342px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">{{ g.group }}</div>
+          <div style="display:flex; flex-direction:column; gap:9px">
+            <sc-for list="{{ g.items }}" as="c" hint-placeholder-count="6">
+              <div style="display:flex; gap:11px; align-items:flex-start">
+                <div style="width:26px; height:26px; flex:none; border-radius:5px; border:1px solid #2C363B; background:{{ c.hex }}"></div>
+                <div style="flex:1; display:flex; flex-direction:column; gap:1px">
+                  <div style="display:flex; justify-content:space-between; gap:8px">
+                    <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3">{{ c.name }}</div>
+                    <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">{{ c.hex }}</div>
+                  </div>
+                  <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:15px; color:#56666A">{{ c.use }}</div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+
+      <div style="width:342px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">SPACING · 2px base</div>
+        <div style="display:flex; flex-direction:column; gap:7px">
+          <sc-for list="{{ spaceTokens }}" as="s" hint-placeholder-count="8">
+            <div style="display:flex; align-items:center; gap:11px">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3; width:64px">{{ s.t }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A; width:34px">{{ s.v }}</div>
+              <div style="height:8px; border-radius:2px; background:#2A6E68; width:{{ s.v }}"></div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:16px; color:#56666A; text-wrap:pretty">Graph geometry is its own scale: pod 58px, slot pitch 68px, node container 300×186, rail 240px, terminal 280px, drawer 460px.</div>
+      </div>
+
+      <div style="width:708px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">TYPE · IBM Plex Mono for anything the cluster said, IBM Plex Sans for anything we said</div>
+        <div style="display:flex; flex-direction:column; gap:9px">
+          <sc-for list="{{ typeTokens }}" as="t" hint-placeholder-count="6">
+            <div style="display:grid; grid-template-columns:110px 236px 1fr; gap:12px; align-items:baseline">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3">{{ t.t }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#8A9A9D">{{ t.spec }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">{{ t.use }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="width:708px; background:#0B0E10; border:1px solid #232B2F; border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px">
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:9px; letter-spacing:.14em; color:#3E4B50">MOTION</div>
+        <div style="display:flex; flex-direction:column; gap:9px">
+          <sc-for list="{{ motionTokens }}" as="m" hint-placeholder-count="8">
+            <div style="display:grid; grid-template-columns:130px 62px 214px 1fr; gap:12px; align-items:baseline">
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#DDE5E3">{{ m.t }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:11px; color:#3ECFC4">{{ m.v }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#8A9A9D">{{ m.e }}</div>
+              <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; color:#56666A">{{ m.use }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:10px; line-height:16px; color:#56666A; text-wrap:pretty">Nothing animates faster than 120ms — below that the change is a flicker, not an event. Nothing animates longer than 520ms except a deliberate cascade. prefers-reduced-motion replaces every translate and scale with a 120ms opacity crossfade and keeps the cascade stagger, since the stagger is information rather than decoration.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1560,&quot;height&quot;:1100},&quot;speed&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:1,&quot;min&quot;:0.25,&quot;max&quot;:2,&quot;step&quot;:0.25,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Scenario&quot;,&quot;unit&quot;:&quot;×&quot;},&quot;startPaused&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Scenario&quot;}}">
+const T = {
+  teal:'#3ECFC4', amber:'#E0A33C', red:'#E85F52', violet:'#B58BE0', blue:'#7FA8E8',
+  slate:'#6E8085', dim:'#8A9A9D', faint:'#56666A'
+};
+
+const PHASE = {
+  Running:      { glyph:'●', fg:T.teal,   bg:'#0E1F1E', border:'1.5px solid #2A6E68' },
+  NotReady:     { glyph:'◐', fg:T.amber,  bg:'#1E1810', border:'1.5px dashed #8A6321' },
+  Pending:      { glyph:'○', fg:T.slate,  bg:'#101416', border:'1.5px dotted #47565B' },
+  Succeeded:    { glyph:'✓', fg:T.blue,   bg:'#0F151F', border:'1.5px solid #34486A' },
+  Failed:       { glyph:'✕', fg:T.red,    bg:'#1D0F0E', border:'2px solid #8A342C' },
+  Terminating:  { glyph:'◌', fg:T.violet, bg:'#150F1B', border:'1.5px dashed #5E4478' }
+};
+
+const NODES = [
+  { id:'ip-10-0-1-14', role:'worker', load:'cpu 62%', x:40,  y:170, w:300, h:186 },
+  { id:'ip-10-0-1-27', role:'worker', load:'cpu 41%', x:370, y:170, w:300, h:186 },
+  { id:'ip-10-0-2-09', role:'worker', load:'cpu 18%', x:700, y:170, w:300, h:186 }
+];
+
+const CTRL_DEFS = [
+  { id:'dep-web',   kind:'DEPLOYMENT', name:'web',           scale:'4/4', x:52,  y:14, w:150, h:46, kindColor:T.teal },
+  { id:'rs-web',    kind:'REPLICASET', name:'web-7d9b',      scale:'4',   x:67,  y:84, w:120, h:36, kindColor:'#5E7176' },
+  { id:'dep-api',   kind:'DEPLOYMENT', name:'api',           scale:'3/3', x:262, y:14, w:150, h:46, kindColor:T.teal },
+  { id:'rs-api',    kind:'REPLICASET', name:'api-5c41',      scale:'3',   x:277, y:84, w:120, h:36, kindColor:'#5E7176' },
+  { id:'dep-cache', kind:'DEPLOYMENT', name:'cache',         scale:'3/3', x:472, y:14, w:150, h:46, kindColor:T.teal },
+  { id:'rs-cache',  kind:'REPLICASET', name:'cache-2f10',    scale:'3',   x:487, y:84, w:120, h:36, kindColor:'#5E7176' },
+  { id:'ds-node',   kind:'DAEMONSET',  name:'node-exporter', scale:'3/3', x:700, y:44, w:170, h:46, kindColor:'#C08FE0' }
+];
+
+const SVC_DEFS = [
+  { id:'svc-web',   name:'web',   x:1024, y:176, w:152 },
+  { id:'svc-api',   name:'api',   x:1024, y:262, w:152 },
+  { id:'svc-cache', name:'cache', x:1024, y:348, w:152 }
+];
+
+const INIT_PODS = [
+  { id:'web-7d9b-x4kt',   ctrl:'rs-web',   svc:'svc-web',   node:0, slot:0, phase:'Running', restarts:0 },
+  { id:'web-7d9b-m2qv',   ctrl:'rs-web',   svc:'svc-web',   node:0, slot:1, phase:'Running', restarts:0 },
+  { id:'web-7d9b-p8ln',   ctrl:'rs-web',   svc:'svc-web',   node:1, slot:0, phase:'Running', restarts:2 },
+  { id:'web-7d9b-t3wz',   ctrl:'rs-web',   svc:'svc-web',   node:2, slot:0, phase:'Running', restarts:0 },
+  { id:'api-5c41-j7rd',   ctrl:'rs-api',   svc:'svc-api',   node:0, slot:2, phase:'Running', restarts:0 },
+  { id:'api-5c41-b1hs',   ctrl:'rs-api',   svc:'svc-api',   node:1, slot:1, phase:'Running', restarts:0 },
+  { id:'api-5c41-k9fp',   ctrl:'rs-api',   svc:'svc-api',   node:2, slot:1, phase:'Running', restarts:0 },
+  { id:'cache-2f10-c4mx', ctrl:'rs-cache', svc:'svc-cache', node:0, slot:3, phase:'Running', restarts:0 },
+  { id:'cache-2f10-v6bq', ctrl:'rs-cache', svc:'svc-cache', node:1, slot:2, phase:'Running', restarts:0 },
+  { id:'cache-2f10-z0dy', ctrl:'rs-cache', svc:'svc-cache', node:2, slot:2, phase:'Running', restarts:5 },
+  { id:'node-exp-aa11',   ctrl:'ds-node',  svc:null,        node:0, slot:4, phase:'Running', restarts:0 },
+  { id:'node-exp-bb22',   ctrl:'ds-node',  svc:null,        node:1, slot:4, phase:'Running', restarts:0 },
+  { id:'node-exp-cc33',   ctrl:'ds-node',  svc:null,        node:2, slot:4, phase:'Running', restarts:0 }
+];
+
+const FILES = [
+  { name:'shop/', icon:'▾', pad:0, tint:'', tintColor:T.faint },
+  { name:'namespace.yaml', icon:'·', pad:10, tint:'synced', tintColor:'#3E4B50' },
+  { name:'web-deployment.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'web-service.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'api-deployment.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'api-service.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'cache-deployment.yaml', icon:'·', pad:10, tint:'drift', tintColor:T.amber },
+  { name:'cache-service.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'node-exporter-ds.yaml', icon:'·', pad:10, tint:'applied', tintColor:T.teal },
+  { name:'overlays/', icon:'▸', pad:0, tint:'', tintColor:T.faint },
+  { name:'ingress.yaml', icon:'·', pad:10, tint:'not applied', tintColor:'#3E4B50' }
+];
+
+const SWATCHES = [
+  { group:'Surface', items:[
+    { name:'--surface-void', hex:'#08090A', use:'app backdrop, behind frames' },
+    { name:'--surface-canvas', hex:'#0E1113', use:'graph canvas' },
+    { name:'--surface-panel', hex:'#0B0E10', use:'rail, top bar, legend' },
+    { name:'--surface-raised', hex:'#151A1D', use:'controls, node header' },
+    { name:'--surface-node', hex:'#111619', use:'node container fill' },
+    { name:'--line', hex:'#1E2529', use:'panel dividers' },
+    { name:'--line-strong', hex:'#2C363B', use:'control borders' },
+    { name:'--line-node', hex:'#263036', use:'node container border' }
+  ]},
+  { group:'Text', items:[
+    { name:'--text', hex:'#DDE5E3', use:'primary' },
+    { name:'--text-dim', hex:'#8A9A9D', use:'secondary, values' },
+    { name:'--text-faint', hex:'#56666A', use:'labels, meta' },
+    { name:'--text-ghost', hex:'#3E4B50', use:'disabled, hints' }
+  ]},
+  { group:'State (never used alone)', items:[
+    { name:'--state-running', hex:'#3ECFC4', use:'Running + Ready · ● filled' },
+    { name:'--state-degraded', hex:'#E0A33C', use:'not ready, drift · ◐ dashed' },
+    { name:'--state-failed', hex:'#E85F52', use:'Failed, broken selection · ✕ 2px' },
+    { name:'--state-terminating', hex:'#B58BE0', use:'Terminating · ◌ struck' },
+    { name:'--state-done', hex:'#7FA8E8', use:'Succeeded, scheduling · ✓' },
+    { name:'--state-idle', hex:'#6E8085', use:'Pending, unknown · ○ dotted' }
+  ]},
+  { group:'Edges', items:[
+    { name:'--edge-owns', hex:'#37474E', use:'1.5px solid — ownership' },
+    { name:'--edge-selects', hex:'#6E8FB8', use:'1.5px dashed — label match' },
+    { name:'--edge-broken', hex:'#E85F52', use:'2px dashed + ✕ node' }
+  ]}
+];
+
+const SPACE = [
+  { t:'space-1', v:'4px' }, { t:'space-2', v:'6px' }, { t:'space-3', v:'8px' },
+  { t:'space-4', v:'12px' }, { t:'space-5', v:'16px' }, { t:'space-6', v:'24px' },
+  { t:'space-7', v:'32px' }, { t:'space-8', v:'56px' }
+];
+
+const TYPE_SCALE = [
+  { t:'mono-micro', spec:'IBM Plex Mono 9 / 11 · .12em', use:'in-graph labels, pod names' },
+  { t:'mono-label', spec:'IBM Plex Mono 10 / 14 · .14em caps', use:'section labels, legend' },
+  { t:'mono-body', spec:'IBM Plex Mono 12 / 17', use:'terminal, resource names, values' },
+  { t:'mono-lead', spec:'IBM Plex Mono 13 / 18', use:'namespace, drawer title' },
+  { t:'sans-body', spec:'IBM Plex Sans 13 / 20', use:'prose, descriptions, empty states' },
+  { t:'sans-head', spec:'IBM Plex Sans 20 / 26 · 600', use:'drawer + state headings' }
+];
+
+const MOTION = [
+  { t:'dur-tick', v:'120ms', e:'linear', use:'value churn, counters, restart badge' },
+  { t:'dur-state', v:'200ms', e:'linear', use:'phase fill / border swap, edge fade' },
+  { t:'dur-retract', v:'420ms', e:'cubic-bezier(.2,.7,.2,1)', use:'edge scaleX 1→0 from owner end' },
+  { t:'dur-move', v:'520ms', e:'cubic-bezier(.2,.7,.2,1)', use:'pod translate into a node' },
+  { t:'dur-drawer', v:'260ms', e:'cubic-bezier(.3,.8,.3,1)', use:'drawer slide-in' },
+  { t:'stagger-cascade', v:'200ms', e:'per child, top-down', use:'controller subtree teardown' },
+  { t:'ease-arrive', v:'cubic-bezier(.2,.7,.2,1)', e:'decelerate', use:'anything entering a container' },
+  { t:'ease-leave', v:'cubic-bezier(.5,0,.9,.3)', e:'accelerate', use:'anything being removed' }
+];
+
+const STORY = [
+  { title:'Pod deleted', total:'900ms', desc:'The pod is struck through and recolored to Terminating on the same frame the event lands. Its edges retract toward the owner, so the eye is pulled up to the controller that will react. The pod itself shrinks in place — it never slides away, because sliding reads as movement, not deletion.',
+    frames:[
+      { t:'0ms', label:'Running', note:'steady', kind:'pod-run', edge:1 },
+      { t:'0–200ms', label:'Terminating', note:'fill + glyph swap', kind:'pod-term', edge:1 },
+      { t:'200–620ms', label:'edges retract', note:'scaleX→0 from owner', kind:'pod-term', edge:0.4 },
+      { t:'620–900ms', label:'gone', note:'scale .3, opacity 0', kind:'pod-ghost', edge:0 }
+    ]},
+  { title:'Replacement appears', total:'760ms', desc:'The new pod does not fade in anywhere near the old one. It is born on the controller — a line grows down from the ReplicaSet first, and the pod scales up at the far end of it. Cause before effect, in that order.',
+    frames:[
+      { t:'0ms', label:'gap', note:'slot empty', kind:'slot', edge:0 },
+      { t:'0–240ms', label:'edge grows', note:'scaleX 0→1 from owner', kind:'slot', edge:0.6 },
+      { t:'240–600ms', label:'Pending', note:'scale .4→1, holding area', kind:'pod-pend', edge:1 },
+      { t:'600–760ms', label:'settled', note:'dotted ring steady', kind:'pod-pend', edge:1 }
+    ]},
+  { title:'Pending pod scheduled', total:'1200ms', desc:'One uninterrupted 520ms translate from the holding area into the node box, decelerating on arrival. The node border brightens for 200ms as it accepts the pod. Readiness is a separate, later beat — the pod sits at not-ready until the probe passes, so users learn that scheduled and ready are two different things.',
+    frames:[
+      { t:'0ms', label:'Pending', note:'holding area', kind:'pod-pend', edge:1 },
+      { t:'0–520ms', label:'translating', note:'ease-arrive, edges follow', kind:'pod-move', edge:1 },
+      { t:'520–720ms', label:'not ready', note:'node border flash', kind:'pod-warn', edge:1 },
+      { t:'1200ms', label:'Running', note:'probe passed', kind:'pod-run', edge:1 }
+    ]},
+  { title:'Controller subtree cascade', total:'2300ms', desc:'Top-down and staggered, never simultaneous. Deployment dims first, then ReplicaSet, then each pod at 200ms intervals in the order the API reports them. The stagger is the whole point: it renders ownership as a direction of travel rather than a line you have to trace.',
+    frames:[
+      { t:'0ms', label:'delete issued', note:'deployment dims to .25', kind:'ctrl-dead', edge:1 },
+      { t:'300ms', label:'ReplicaSet', note:'dims, struck', kind:'ctrl-dead', edge:0.7 },
+      { t:'600–1200ms', label:'pods stagger', note:'200ms apart, top-down', kind:'pod-term', edge:0.3 },
+      { t:'1200–2300ms', label:'collapse', note:'slots close, node reflows', kind:'slot', edge:0 }
+    ]}
+];
+
+const KINDVIS = {
+  'pod-run': PHASE.Running,
+  'pod-term': PHASE.Terminating,
+  'pod-pend': PHASE.Pending,
+  'pod-warn': PHASE.NotReady,
+  'pod-move': { glyph:'○', fg:'#7FA8E8', bg:'#0F151F', border:'1.5px dotted #34486A' },
+  'pod-ghost': { glyph:'', fg:'#3E4B50', bg:'transparent', border:'1.5px dashed #232B2F' },
+  'slot': { glyph:'', fg:'#3E4B50', bg:'#0F1315', border:'1.5px dashed #232B2F' },
+  'ctrl-dead': { glyph:'▬', fg:'#3E4B50', bg:'#101718', border:'1px solid #22383A' }
+};
+
+const EVENTS = [
+  { age:'12s', type:'Normal', reason:'Scheduled', msg:'Successfully assigned default/web-7d9b-r5nc to ip-10-0-2-09', color:'#7FA8E8' },
+  { age:'11s', type:'Normal', reason:'Pulled', msg:'Container image "ghcr.io/shop/web:2.4.1" already present on machine', color:'#8A9A9D' },
+  { age:'11s', type:'Normal', reason:'Created', msg:'Created container web', color:'#8A9A9D' },
+  { age:'10s', type:'Normal', reason:'Started', msg:'Started container web', color:'#8A9A9D' },
+  { age:'4s',  type:'Warning', reason:'Unhealthy', msg:'Readiness probe failed: HTTP probe failed with statuscode: 503', color:'#E0A33C' }
+];
+
+const DENSITY = (() => {
+  const out = [];
+  for (let n = 0; n < 12; n++) {
+    const pods = [];
+    const count = 8 + ((n * 5) % 6);
+    for (let i = 0; i < count; i++) {
+      const r = (n * 7 + i * 3) % 17;
+      const ph = r === 0 ? 'Failed' : r === 4 ? 'NotReady' : r === 9 ? 'Pending' : 'Running';
+      pods.push({ id: n + '-' + i, ...PHASE[ph] });
+    }
+    out.push({ id: 'ip-10-0-' + (1 + (n % 3)) + '-' + (10 + n), pods });
+  }
+  return out;
+})();
+
+class Component extends DCLogic {
+  state = {
+    pods: INIT_PODS.map(p => ({ ...p, ready:true, s:1, o:1 })),
+    dead: {},           // ctrlId -> true (cascade)
+    term: [
+      { text:'$ kubectl apply -f shop/', color:'#DDE5E3' },
+      { text:'deployment.apps/web configured', color:'#8A9A9D' },
+      { text:'service/web unchanged', color:'#8A9A9D' }
+    ],
+    typed: 'kubectl get pods -w',
+    running: true,
+    hover: null,
+    t: 0
+  };
+
+  arm() {
+    clearInterval(this.timer);
+    const speed = this.props.speed ?? 1;
+    this.timer = setInterval(() => {
+      if (!this.state.running) return;
+      const t = this.state.t + 120;
+      this.setState({ t: t > 17000 ? 0 : t });
+      this.fire(t > 17000 ? 0 : t);
+    }, Math.max(40, 120 / speed));
+  }
+  componentDidMount() {
+    if (this.props.startPaused) this.setState({ running: false });
+    this.arm();
+  }
+  componentDidUpdate(prev) { if (prev.speed !== this.props.speed) this.arm(); }
+  componentWillUnmount() { clearInterval(this.timer); }
+
+  log(text, color) {
+    this.setState(s => ({ term: [...s.term, { text, color: color || '#8A9A9D' }].slice(-9) }));
+  }
+
+  fire(t) {
+    const at = (ms) => t >= ms && t < ms + 120;
+    if (at(0)) this.reset(true);
+    // beat 1 — delete a pod, edges retract
+    if (at(1600)) {
+      this.log('$ kubectl delete pod web-7d9b-x4kt', '#DDE5E3');
+      this.patch('web-7d9b-x4kt', { phase:'Terminating', ready:false });
+    }
+    if (at(2500)) this.patch('web-7d9b-x4kt', { s:0.3, o:0 });
+    if (at(3000)) {
+      this.setState(s => ({ pods: s.pods.filter(p => p.id !== 'web-7d9b-x4kt') }));
+      this.log('pod "web-7d9b-x4kt" deleted', '#B58BE0');
+    }
+    // beat 2 — replacement appears Pending in holding area
+    if (at(3400)) {
+      this.setState(s => ({ pods: [...s.pods, { id:'web-7d9b-r5nc', ctrl:'rs-web', svc:'svc-web', node:null, slot:0, phase:'Pending', ready:false, restarts:0, s:0.4, o:0 }] }));
+      this.log('replicaset/web-7d9b created pod web-7d9b-r5nc', '#8A9A9D');
+    }
+    if (at(3600)) this.patch('web-7d9b-r5nc', { s:1, o:1 });
+    // beat 3 — scheduled into a node
+    if (at(5200)) {
+      this.patch('web-7d9b-r5nc', { node:2, slot:3 });
+      this.log('scheduled web-7d9b-r5nc → ip-10-0-2-09', '#7FA8E8');
+    }
+    if (at(6200)) this.patch('web-7d9b-r5nc', { phase:'NotReady' });
+    if (at(7400)) { this.patch('web-7d9b-r5nc', { phase:'Running', ready:true }); this.log('web-7d9b-r5nc  1/1  Running', '#3ECFC4'); }
+    // beat 4 — readiness probe fails elsewhere → broken selection
+    if (at(8800)) {
+      this.patch('web-7d9b-p8ln', { phase:'NotReady', ready:false, restarts:3 });
+      this.log('Warning  Unhealthy  web-7d9b-p8ln  readiness probe failed: 503', '#E0A33C');
+    }
+    // beat 5 — cascade delete of the cache subtree
+    if (at(10600)) { this.log('$ kubectl delete deploy cache', '#DDE5E3'); this.setState(s => ({ dead: { ...s.dead, 'dep-cache':1 } })); }
+    if (at(10900)) this.setState(s => ({ dead:{ ...s.dead, 'rs-cache':1 } }));
+    if (at(11200)) this.patch('cache-2f10-c4mx', { phase:'Terminating', ready:false });
+    if (at(11400)) this.patch('cache-2f10-v6bq', { phase:'Terminating', ready:false });
+    if (at(11600)) this.patch('cache-2f10-z0dy', { phase:'Terminating', ready:false });
+    if (at(12300)) this.setState(s => ({ pods: s.pods.map(p => p.ctrl === 'rs-cache' ? { ...p, s:0.25, o:0 } : p) }));
+    if (at(12900)) {
+      this.setState(s => ({ pods: s.pods.filter(p => p.ctrl !== 'rs-cache') }));
+      this.log('deployment.apps "cache" deleted · 3 pods evicted', '#B58BE0');
+    }
+    if (at(16200)) this.log('$ _', '#DDE5E3');
+  }
+
+  patch(id, upd) {
+    this.setState(s => ({ pods: s.pods.map(p => p.id === id ? { ...p, ...upd } : p) }));
+  }
+
+  reset(silent) {
+    this.setState({
+      pods: INIT_PODS.map(p => ({ ...p, ready:true, s:1, o:1 })),
+      dead: {},
+      term: silent ? [
+        { text:'$ kubectl apply -f shop/', color:'#DDE5E3' },
+        { text:'deployment.apps/web configured', color:'#8A9A9D' },
+        { text:'service/web unchanged', color:'#8A9A9D' }
+      ] : this.state.term
+    });
+  }
+
+  podPos(p) {
+    if (p.node === null || p.node === undefined) return { x: 54 + p.slot * 68, y: 402 };
+    const n = NODES[p.node];
+    return { x: n.x + 14 + (p.slot % 4) * 68, y: n.y + 46 + Math.floor(p.slot / 4) * 66 };
+  }
+
+  edge(from, to, alive, meta) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    return {
+      x: from.x, y: from.y, x2: to.x, y2: to.y,
+      len: Math.sqrt(dx * dx + dy * dy),
+      deg: Math.atan2(dy, dx) * 180 / Math.PI,
+      k: alive ? 1 : 0,
+      o: alive ? 1 : 0,
+      mx: from.x + dx / 2, my: from.y + dy / 2,
+      ...meta
+    };
+  }
+
+  hoverOn(type, id) { return () => this.setState({ hover: { type, id } }); }
+  hoverOff() { return () => this.setState({ hover: null }); }
+
+  renderVals() {
+    const pods = this.state.pods;
+    const dead = this.state.dead;
+    const ctrlAnchor = {};
+    CTRL_DEFS.forEach(c => { ctrlAnchor[c.id] = { x: c.x + c.w / 2, y: c.y + c.h }; });
+
+    const podView = pods.map(p => {
+      const pos = this.podPos(p);
+      const ph = PHASE[p.phase] || PHASE.Running;
+      const warn = p.restarts >= 3;
+      return {
+        ...p, ...pos, ...ph,
+        short: p.id.split('-').slice(-1)[0],
+        strike: p.phase === 'Terminating' ? 'line-through' : 'none',
+        rsLabel: p.restarts > 0 ? '↻' + p.restarts : '',
+        rsFg: warn ? '#1D0F0E' : (p.restarts > 0 ? T.amber : 'transparent'),
+        rsBg: warn ? T.red : 'transparent',
+        select: () => {}
+      };
+    });
+
+    const all = [];
+    const nameOf = (id) => {
+      const c = CTRL_DEFS.find(v => v.id === id); if (c) return c.kind.toLowerCase() + '/' + c.name;
+      const s = SVC_DEFS.find(v => v.id === id); if (s) return 'service/' + s.name;
+      return 'pod/' + id;
+    };
+    podView.forEach(p => {
+      const a = ctrlAnchor[p.ctrl];
+      const alive = p.o > 0 && p.phase !== 'Terminating';
+      if (a) all.push(this.edge(a, { x: p.x + 29, y: p.y }, alive && !dead[p.ctrl],
+        { id: p.ctrl + '>' + p.id, src: p.ctrl, dst: p.id, type: 'own' }));
+      if (p.svc) {
+        const s = SVC_DEFS.find(v => v.id === p.svc);
+        const broken = p.ready === false && p.phase !== 'Terminating' && p.phase !== 'Pending' && alive;
+        all.push(this.edge({ x: s.x, y: s.y + 26 }, { x: p.x + 58, y: p.y + 29 }, alive,
+          { id: p.svc + '>' + p.id, src: p.svc, dst: p.id, type: broken ? 'bad' : 'sel' }));
+      }
+    });
+    [['dep-web','rs-web'],['dep-api','rs-api'],['dep-cache','rs-cache']].forEach(([a, b]) => {
+      const A = CTRL_DEFS.find(c => c.id === a), B = CTRL_DEFS.find(c => c.id === b);
+      all.push(this.edge({ x: A.x + A.w / 2, y: A.y + A.h }, { x: B.x + B.w / 2, y: B.y }, !dead[a],
+        { id: a + '>' + b, src: a, dst: b, type: 'own' }));
+    });
+
+    const h = this.state.hover;
+    const hid = h ? h.id : null;
+    const isHot = (e) => !!h && (h.type === 'edge' ? e.id === hid : (e.src === hid || e.dst === hid));
+    const dim = (o, related) => h ? (related ? o : o * 0.14) : o;
+
+    const EDGE_STYLE = {
+      own: { color:'#37474E', hot:'#7FE3DA', w:1.5, hw:2.5, dash:'solid', label:'owns' },
+      sel: { color:'#6E8FB8', hot:'#A9CBF0', w:1.5, hw:2.5, dash:'dashed', label:'selects' },
+      bad: { color:'#E85F52', hot:'#FF8B7E', w:2, hw:3, dash:'dashed', label:'selects · no endpoint' }
+    };
+
+    const hot = [], own = [], sel = [], bad = [], hits = [];
+    all.forEach(e => {
+      const st = EDGE_STYLE[e.type];
+      hits.push({ ...e, on: this.hoverOn('edge', e.id) });
+      if (isHot(e)) {
+        hot.push({ ...e, color: st.hot, w: st.hw, dash: st.dash,
+          label: st.label, from: nameOf(e.src), to: nameOf(e.dst) });
+      } else {
+        const d = { ...e, o: dim(e.o, false) };
+        if (e.type === 'own') own.push(d); else if (e.type === 'sel') sel.push(d); else bad.push(d);
+      }
+    });
+
+    const svcs = SVC_DEFS.map(s => {
+      const mine = podView.filter(p => p.svc === s.id && p.o > 0);
+      const ready = mine.filter(p => p.ready && p.phase === 'Running').length;
+      const rel = !h || hid === s.id || mine.some(p => p.id === hid) || (h.type === 'edge' && hid.indexOf(s.id) === 0);
+      return { ...s, endpoints: ready + '/' + mine.length + ' endpoints',
+        epColor: ready === mine.length ? T.dim : T.red,
+        o: dim(1, rel), bc: hid === s.id ? '#6E8FB8' : '#35506B',
+        on: this.hoverOn('svc', s.id) };
+    });
+
+    return {
+      pods: podView.map(p => {
+        const rel = !h || hid === p.id || hid === p.ctrl || hid === p.svc || (h.type === 'edge' && hid.indexOf('>' + p.id) > -1);
+        return { ...p, o: dim(p.o, rel), on: this.hoverOn('pod', p.id) };
+      }),
+      hotEdges: hot,
+      edgeHits: hits,
+      hoverOut: this.hoverOff(),
+      nodeBoxes: NODES,
+      files: FILES,
+      podCount: pods.length,
+      evtRate: 'events 12/s · resync 0.4s',
+      ownEdges: own, selEdges: sel, badEdges: bad,
+      svcs,
+      ctrls: CTRL_DEFS.map(c => ({
+        ...c,
+        bg: c.kind === 'DAEMONSET' ? '#160F1C' : (c.kind === 'DEPLOYMENT' ? '#101718' : '#0F1416'),
+        bc: hid === c.id ? '#7FE3DA' : (c.kind === 'DAEMONSET' ? '#4A3560' : (c.kind === 'DEPLOYMENT' ? '#2A4B4A' : '#232D31')),
+        on: this.hoverOn('ctrl', c.id),
+        o: dim(dead[c.id] ? 0.25 : 1, !h || hid === c.id || all.some(e => (e.src === c.id || e.dst === c.id) && (e.src === hid || e.dst === hid || e.id === hid))),
+        s: dead[c.id] ? 0.94 : 1,
+        strike: dead[c.id] ? 'line-through' : 'none'
+      })),
+      legendPhases: [
+        { label:'Running', ...PHASE.Running },
+        { label:'not ready', ...PHASE.NotReady },
+        { label:'Pending', ...PHASE.Pending },
+        { label:'Succeeded', ...PHASE.Succeeded },
+        { label:'Failed', ...PHASE.Failed },
+        { label:'Terminating', ...PHASE.Terminating }
+      ],
+      term: this.state.term,
+      typed: this.state.typed,
+      runLabel: this.state.running ? '❙❙ pause' : '▶ play',
+      toggleRun: () => this.setState(s => ({ running: !s.running })),
+      phaseSpecs: [
+        { ...PHASE.Running, label:'Running · ready', sample:'x4kt', strike:'none', desc:'Filled dot, solid border. The only phase that gets a solid border — everything else is dashed or dotted, so ready reads as "closed, complete" even in greyscale.' },
+        { ...PHASE.NotReady, label:'Running · not ready', sample:'p8ln', strike:'none', desc:'Half-filled glyph, dashed border. The container is up but the readiness probe is failing, so the Service edge breaks at the same moment.' },
+        { ...PHASE.Pending, label:'Pending', sample:'r5nc', strike:'none', desc:'Hollow ring, dotted border. Lives in the holding area outside every node until a scheduling decision arrives.' },
+        { ...PHASE.Succeeded, label:'Succeeded', sample:'job-9', strike:'none', desc:'Check glyph, muted fill. Jobs that finished. Stays visible for 60s, then fades to a 30% ghost slot rather than vanishing.' },
+        { ...PHASE.Failed, label:'Failed', sample:'j7rd', strike:'none', desc:'Cross glyph, 2px border — the only 2px stroke in the pod set, so failure has weight at any zoom level.' },
+        { ...PHASE.Terminating, label:'Terminating', sample:'x4kt', strike:'line-through', desc:'Dotted-circle glyph, name struck through, dashed border. Applied the instant deletionTimestamp is set, held for as long as the grace period actually runs.' }
+      ],
+      swatches: SWATCHES,
+      spaceTokens: SPACE,
+      typeTokens: TYPE_SCALE,
+      motionTokens: MOTION,
+      storyboards: STORY.map(s => ({ ...s, frames: s.frames.map(f => ({ ...f, ...KINDVIS[f.kind], edgeW: 6 + f.edge * 54, edgeO: f.edge > 0 ? 1 : 0 })) })),
+      densityNodes: DENSITY,
+      drawerEvents: EVENTS,
+      beats: [
+        { label:'restart', go: () => { this.reset(); this.setState({ t: 0 }); } },
+        { label:'delete pod', go: () => this.setState({ t: 1480 }) },
+        { label:'reschedule', go: () => this.setState({ t: 3280 }) },
+        { label:'probe fails', go: () => this.setState({ t: 8680 }) },
+        { label:'cascade', go: () => this.setState({ t: 10480 }) }
+      ]
+    };
+  }
+}
+
+</script>
+</body>
+</html>

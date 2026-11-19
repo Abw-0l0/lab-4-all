@@ -1,58 +1,85 @@
-# JavaScript Lab
+# Lab 4 All
 
-Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4.
-Same colours, type and components as `portfolio-current`: black background, Hanken Grotesk, `#9db4ff` accent.
+Learn by watching. Visual, hands-on labs grouped into modules. Today: **JavaScript** and **Kubernetes**.
 
-Every screen fills the whole viewport. When content doesn't fit (phones, very short windows), it scrolls inside the frame and the page itself never scrolls.
+- `/` lists the modules.
+- `/<module>` is a short brief, how to use it, and the module's labs.
+- `/<module>/<lab>` is the full-screen lab.
 
-- `/` is a short introduction to JavaScript and a numbered list of topics.
-- `/event-loop` is the **Event Loop Lab**. Write JavaScript, press Run, and watch each call move through the call stack, Web APIs, the microtask queue and the macrotask queue.
+## Repo layout
+
+```
+apps/
+  web/                      Next.js 16 platform (landing, module pages, all hosted labs)
+    app/                    routes: /, /[module], /[module]/[lab]  (generic, rarely edited)
+    components/             shared UI: SiteHeader, Rows
+    modules/
+      registry.ts           the one list of modules
+      types.ts              Module / Lab shape
+      javascript/           module: index.ts + one folder per lab
+      kubernetes/           module: index.ts + one folder per lab
+    tests/
+packages/
+  kube-canvas/              the real kube-canvas tool (run locally against a live cluster)
+    server/                 Fastify + Kubernetes client + terminal (npm: kube-canvas)
+    web/                    Angular UI served by the server
+    design/  examples/
+.github/workflows/          kube-canvas CI and release
+```
+
+The hosted site never needs a cluster. The Kubernetes module's lab runs a simulated cluster in the browser; `packages/kube-canvas` is the real tool it points users to.
 
 ## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build && npm start   # production
-npm test           # runs the example programs through the simulated runtime
+npm run dev          # http://localhost:3000
+npm run build && npm start
+npm test             # web: event-loop runtime + Kubernetes simulator
 npm run typecheck
 ```
 
-Requires Node 20.9 or newer.
+Web needs Node 20.9+; `npm test` needs Node 22.18+ (it loads `.ts` files directly).
 
-## Edit content
+kube-canvas (separate tool):
+
+```bash
+npm run kube:build
+npm run kube:test
+npm run kube:start -- --namespace default
+```
+
+See [packages/kube-canvas/README.md](packages/kube-canvas/README.md).
+
+## Add a lab to a module
+
+1. Create `apps/web/modules/<module>/<lab-slug>/` with a client component (default export).
+2. In `apps/web/modules/<module>/index.ts`, add `{ slug, title, blurb, status: "live", component }` to `labs`. Planned labs use `status: "soon"` and no component.
+
+The lab is then served at `/<module>/<lab-slug>` and listed on the module page. Put lab-only logic (simulators, presets, tests helpers) in the same folder.
+
+## Add a module
+
+1. Create `apps/web/modules/<slug>/index.ts` exporting a `Module` (title, tagline, brief, how-to steps, optional callout, labs).
+2. Add it to `modules` in `apps/web/modules/registry.ts`.
+
+The landing page, header nav and routes pick it up from the registry.
+
+## Remove a module or lab
+
+Delete its folder and its line in the registry or module `labs` list. Nothing else references it.
+
+## Edit shared things
 
 | What | File |
 | --- | --- |
-| Topic list on the home page (order = array order) | `data/topics.ts` |
-| Home page text | `app/page.tsx` |
-| Event loop examples in the dropdown | `lib/event-loop/presets.ts` |
-| Colours, fonts, shared buttons | `app/globals.css` |
-
-### Adding a topic page
-
-1. Set the topic's `status` to `"live"` in `data/topics.ts`. Its row then links to `/<slug>`.
-2. Create `app/<slug>/page.tsx`.
-
-## How the Event Loop Lab works
-
-1. Your code is parsed into a syntax tree with Acorn.
-2. A small interpreter (`lib/event-loop/runtime.js`) runs that tree with its own simulated `setTimeout`, Promises, `async/await`, `queueMicrotask` and `fetch`.
-3. Every change to the stack, Web APIs, queues and console is saved as a snapshot ("step").
-4. `lib/event-loop/controller.ts` replays the snapshots with GSAP, so you can step forward and backward. `components/EventLoopLab.tsx` renders the page and starts and stops the controller.
-
-The runtime is plain JavaScript with types in `runtime.d.ts`, so `npm test` can run it in Node without a build step.
-
-### Supported
-
-Functions, arrow functions, async/await, Promises (then, catch, finally, resolve, reject, all), setTimeout, clearTimeout, queueMicrotask, a mocked fetch, for / for...of / while loops, try/catch, destructuring, and common array methods.
-
-### Not supported yet
-
-setInterval, classes, generators, DOM events.
+| Colours, fonts, shared buttons | `apps/web/app/globals.css` |
+| Landing page text | `apps/web/app/page.tsx` |
+| Module page layout | `apps/web/app/[module]/page.tsx` |
 
 ## Notes
 
-- Fonts (Hanken Grotesk, IBM Plex Mono) are self-hosted through `@fontsource`, and GSAP and Acorn come from npm, so nothing loads from a CDN.
+- Fonts are self-hosted through `@fontsource`; GSAP and Acorn come from npm. Nothing loads from a CDN.
 - Motion respects the visitor's "reduce motion" setting.
-- Deploys as-is to Vercel (`npx vercel`) or any Node host.
+- Event Loop Lab: Acorn parses the code, `modules/javascript/event-loop/runtime.js` interprets it with a simulated `setTimeout`, Promises, async/await and fetch, and `controller.ts` replays the recorded steps with GSAP. Not supported yet: setInterval, classes, generators, DOM events.
+- Deploys to Vercel with the project root set to `apps/web`.

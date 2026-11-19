@@ -1,0 +1,82 @@
+/* Detail drawer — 460px, slides over the canvas from the right. Section 02.
+   The drawer never covers its subject: the canvas world pans left by the drawer
+   width when the selected object would otherwise fall underneath. */
+
+/* mounted inside the canvas stage, so the rail, legend and terminal stay live */
+.drawer {
+  position: absolute; top: 0; right: 0; bottom: 0;
+  width: var(--drawer); max-width: 100%; z-index: 20;
+  background: var(--surface-panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: -30px 0 80px rgba(0, 0, 0, .5);
+  transform: translateX(100%);
+  transition: transform var(--dur-drawer) var(--ease-drawer);
+}
+.drawer.is-open { transform: translateX(0); }
+:root[data-theme="light"] .drawer { box-shadow: -30px 0 80px rgba(0, 0, 0, .12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer { transform: none; opacity: 0; pointer-events: none; transition: opacity var(--dur-tick) linear; }
+  .drawer.is-open { opacity: 1; pointer-events: auto; }
+}
+
+.drawer__head {
+  padding: 14px 16px 12px; border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 10px; flex: none;
+}
+.drawer__kindrow { display: flex; align-items: center; gap: 10px; }
+.drawer__hint { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
+.drawer__close { font-family: var(--mono); font-size: 11px; color: var(--text-faint); padding: 0 2px; }
+.drawer__close:hover { color: var(--text); }
+.drawer__title { display: flex; align-items: center; gap: 10px; }
+.drawer__glyph {
+  width: 26px; height: 26px; border-radius: 6px; flex: none;
+  font-family: var(--mono); font-size: 13px; line-height: 23px; text-align: center;
+}
+.drawer__name { font-family: var(--mono); font-size: 16px; color: var(--text); word-break: break-all; }
+.drawer__badges { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ownerReference breadcrumb — the answer to "why does this object exist" */
+.crumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+.crumbs__hop {
+  font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+  transition: color var(--dur-state) linear;
+}
+.crumbs__hop:hover { color: var(--text); }
+.crumbs__hop.is-current { color: var(--text); border-bottom: 1px solid var(--accent); cursor: default; }
+.crumbs__sep { color: var(--edge-owns); font-size: 11px; }
+
+.drawer__tabs { display: flex; gap: 2px; padding: 8px 12px 0; border-bottom: 1px solid var(--line); flex: none; }
+.drawer__tab {
+  font-family: var(--mono); font-size: 11px; padding: 6px 10px; color: var(--text-faint);
+  transition: color var(--dur-state) linear;
+}
+.drawer__tab:hover { color: var(--text-dim); }
+.drawer__tab[aria-selected="true"] { color: var(--text); border-bottom: 1px solid var(--accent); }
+
+.drawer__body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.drawer__sect { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line-hairline); }
+.drawer__grid { padding: 14px 16px; display: grid; grid-template-columns: 104px 1fr; gap: 9px 12px; border-bottom: 1px solid var(--line-hairline); }
+.drawer__k { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
+.drawer__v { font-family: var(--mono); font-size: 12px; color: var(--text); word-break: break-all; }
+.drawer__v--warn { color: var(--state-degraded); }
+.drawer__note { font-family: var(--mono); font-size: 10px; line-height: 16px; color: var(--text-faint); text-wrap: pretty; }
+.drawer__labels { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.drawer__evhead { padding: 14px 16px 0; display: flex; align-items: center; gap: 10px; }
+.drawer__evhead .rule { flex: 1; background: var(--line-hairline); }
+.drawer__events { padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ev { display: grid; grid-template-columns: 34px 78px 1fr; gap: 10px; align-items: baseline; }
+.ev__age { font-family: var(--mono); font-size: 10px; color: var(--text-ghost); }
+.ev__reason { font-family: var(--mono); font-size: 10px; }
+.ev__msg { font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--text-dim); text-wrap: pretty; }
+
+.drawer__yaml {
+  padding: 14px 16px; font-family: var(--mono); font-size: 11px; line-height: 17px;
+  color: var(--text-dim); white-space: pre; overflow-x: auto;
+}
+.drawer__yaml b { color: var(--text); font-weight: 400; }
+.drawer__logs { padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.drawer__logs div { font-family: var(--mono); font-size: 11px; line-height: 17px; color: var(--text-dim); }
+
+.drawer__foot { flex: none; padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; }

@@ -1,0 +1,190 @@
+/* ---------------------------------------------------------------------------
+   kube-canvas tokens — section 07 of the interface specification.
+   Colour, spacing, type and motion. Dark is primary; light (section 06) keeps
+   identical geometry, glyphs and line styles and only inverts the ramps.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* surface ---------------------------------------------------------------- */
+  --surface-void:    #101010;  /* app backdrop, behind frames */
+  --surface-canvas:  #1B1B1A;  /* graph canvas */
+  --surface-panel:   #181818;  /* top bar, legend */
+  --surface-raised:  #262624;  /* controls, node header */
+  --surface-node:    #202020;  /* node container fill */
+  --surface-term:    #151514;  /* terminal */
+  --surface-sunk:    #1E1E1C;  /* empty slots, inert chips */
+
+  --line:            #2E2E2B;  /* panel dividers */
+  --line-strong:     #403F3B;  /* control borders */
+  --line-node:       #38372F;  /* node container border */
+  --line-hairline:   #242422;  /* in-panel section rules */
+  --grid-dot:        #282826;  /* canvas dot grid */
+
+  /* text --------------------------------------------------------------------
+     Four steps, warm, and every one clears WCAG AA (4.5:1) on both --surface-panel
+     and --surface-raised. That is not decoration: none of these are ever used
+     above 14px, so none of them can claim the large-text exemption. The previous
+     ramp bottomed out at 2.10:1, which is why the section labels were unreadable. */
+  --text:            #F0ECE0;  /* 15.9:1 on panel */
+  --text-dim:        #B0A999;  /*  7.5:1 */
+  --text-faint:      #A49D8C;  /*  6.5:1 */
+  --text-ghost:      #948E7F;  /*  5.4:1 on panel, 4.9:1 on raised */
+
+  /* state — never used alone; each pairs with a glyph and a border style ---- */
+  --state-running:     #3ECFC4;
+  --state-degraded:    #E0A33C;
+  --state-failed:      #E85F52;
+  --state-terminating: #B58BE0;
+  --state-done:        #7FA8E8;
+  --state-idle:        #6E8085;
+
+  /* phase surfaces: fill / border colour per phase -------------------------- */
+  --run-bg:   #0E1F1E;  --run-bc:   #2A6E68;
+  --deg-bg:   #1E1810;  --deg-bc:   #8A6321;
+  --idle-bg:  #101416;  --idle-bc:  #47565B;
+  --done-bg:  #0F151F;  --done-bc:  #34486A;
+  --fail-bg:  #1D0F0E;  --fail-bc:  #8A342C;
+  --term-bg:  #150F1B;  --term-bc:  #5E4478;
+
+  /* edges ------------------------------------------------------------------ */
+  --edge-owns:        #37474E;  /* 1.5px solid — ownership */
+  --edge-selects:     #6E8FB8;  /* 1.5px dashed — label match */
+  --edge-broken:      #E85F52;  /* 2px dashed + break marker */
+  --edge-owns-hot:    #7FE3DA;
+  --edge-selects-hot: #A9CBF0;
+  --edge-broken-hot:  #FF8B7E;
+
+  /* accents ---------------------------------------------------------------- */
+  --accent:        #3ECFC4;
+  --accent-soft:   #7FE3DA;
+  --accent-line:   #1E5B54;
+  --accent-bg:     #0C1A19;
+  --svc-bg:        #101820;
+  --svc-bc:        #35506B;
+  --svc-fg:        #9BB6D4;
+  --ctrl-dep-bg:   #101718;  --ctrl-dep-bc:  #2A4B4A;
+  --ctrl-rs-bg:    #0F1416;  --ctrl-rs-bc:   #232D31;
+  --ctrl-ds-bg:    #160F1C;  --ctrl-ds-bc:   #4A3560;
+  --ctrl-rs-fg:    #5E7176;
+  --ctrl-ds-fg:    #C08FE0;
+
+  /* spacing — 2px base ----------------------------------------------------- */
+  --space-1: 4px;  --space-2: 6px;  --space-3: 8px;  --space-4: 12px;
+  --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 56px;
+
+  /* graph geometry is its own scale ---------------------------------------- */
+  --pod:        58px;
+  --pod-pitch:  68px;
+  --pod-row:    66px;
+  --node-w:     300px;
+  --node-h:     186px;
+  --rail:       240px;
+  --topbar:     44px;
+  --legend:     46px;
+  --terminal:   280px;
+  --drawer:     460px;
+
+  /* type ----------------------------------------------------------------------
+     Mono carries identifiers — pod names, images, IPs, YAML, the terminal —
+     where telling l from 1 and 0 from O is the whole job. Sans carries prose and
+     labels, which a monospace face makes harder to read rather than easier.
+     Both are self-hosted; see styles/fonts.css. */
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* One scale, used everywhere, floored at 11px. This replaces 39 per-component
+     sizes that reached down to 9px and did not agree with each other. Nothing
+     here is decorative enough to justify going below 11: the smallest labels are
+     the key to reading the diagram. */
+  --type-1: 11px;  --lh-1: 15px;   /* section labels, the quietest chrome */
+  --type-2: 12px;  --lh-2: 17px;   /* legend items, tooltip keys, chips */
+  --type-3: 13px;  --lh-3: 19px;   /* body — the default */
+  --type-4: 14px;  --lh-4: 20px;   /* emphasised values */
+  --type-5: 17px;  --lh-5: 24px;   /* drawer title */
+  --type-6: 21px;  --lh-6: 29px;   /* empty/error headline */
+
+  /* motion — nothing faster than 120ms, nothing longer than 520ms ----------- */
+  --dur-tick:    120ms;  /* value churn, counters, restart badge */
+  --dur-state:   200ms;  /* phase fill / border swap, edge fade */
+  --dur-retract: 420ms;  /* edge scaleX 1 -> 0 from the owner end */
+  --dur-move:    520ms;  /* pod translate into a node */
+  --dur-drawer:  260ms;  /* drawer slide-in */
+  --stagger:     200ms;  /* per child, top-down, controller teardown */
+  --ease-arrive: cubic-bezier(.2, .7, .2, 1);   /* decelerate — entering */
+  --ease-leave:  cubic-bezier(.5, 0, .9, .3);   /* accelerate — removed */
+  --ease-drawer: cubic-bezier(.3, .8, .3, 1);
+}
+
+/* --- light theme ------------------------------------------------------------
+   Identical geometry, glyphs and line styles. Surface and text ramps invert;
+   state hues shift to their darker, higher-contrast pairs so every state clears
+   4.5:1 on white. `done` and `terminating` pairs are derived on the same rule as
+   the four the spec fixes explicitly.
+   --------------------------------------------------------------------------- */
+:root[data-theme='light'] {
+  --surface-void:    #F4F5F3;
+  --surface-canvas:  #FFFFFF;
+  --surface-panel:   #F4F5F3;
+  --surface-raised:  #FFFFFF;
+  --surface-node:    #FAFBFA;
+  --surface-term:    #FAFBF9;
+  --surface-sunk:    #F1F3F1;
+
+  --line:            #D8DCD8;
+  --line-strong:     #C9D0CD;
+  --line-node:       #C9D0CD;
+  --line-hairline:   #E6EAE6;
+  --grid-dot:        #E2E7E3;
+
+  --text:            #1A2224;
+  --text-dim:        #3A4649;
+  --text-faint:      #4A5658;
+  --text-ghost:      #7A8A8D;
+
+  --state-running:     #0B6259;
+  --state-degraded:    #8A5A05;
+  --state-failed:      #93271E;
+  --state-terminating: #533383;
+  --state-done:        #23477A;
+  --state-idle:        #5A6A6D;
+
+  --run-bg:   #E4F4F2;  --run-bc:   #128077;
+  --deg-bg:   #FBF0DC;  --deg-bc:   #A9700B;
+  --idle-bg:  #F1F3F1;  --idle-bc:  #7A8A8D;
+  --done-bg:  #E7EFFA;  --done-bc:  #2F5B92;
+  --fail-bg:  #FBE7E4;  --fail-bc:  #B0342A;
+  --term-bg:  #F1EAFB;  --term-bc:  #6B48A0;
+
+  --edge-owns:        #7A8A8D;
+  --edge-selects:     #3D6A99;
+  --edge-broken:      #B0342A;
+  --edge-owns-hot:    #128077;
+  --edge-selects-hot: #1F4E7A;
+  --edge-broken-hot:  #8C2018;
+
+  --accent:        #0B6259;
+  --accent-soft:   #128077;
+  --accent-line:   #9BD4CD;
+  --accent-bg:     #E4F4F2;
+  --svc-bg:        #EDF3FA;
+  --svc-bc:        #9CB8D6;
+  --svc-fg:        #1F4E7A;
+  --ctrl-dep-bg:   #EDF5F3;  --ctrl-dep-bc:  #A7CCC6;
+  --ctrl-rs-bg:    #F4F6F4;  --ctrl-rs-bc:   #D3D9D6;
+  --ctrl-ds-bg:    #F3EDFA;  --ctrl-ds-bc:   #C3ADDE;
+  --ctrl-rs-fg:    #5A6A6D;
+  --ctrl-ds-fg:    #6B48A0;
+}
+
+/* prefers-reduced-motion: every translate and scale becomes a 120ms opacity
+   crossfade. The cascade stagger survives — the stagger is information. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-retract: var(--dur-tick);
+    --dur-move:    var(--dur-tick);
+    --dur-drawer:  var(--dur-tick);
+    --ease-arrive: linear;
+    --ease-leave:  linear;
+    --ease-drawer: linear;
+  }
+}

@@ -1,0 +1,14 @@
+Vendored web fonts
+==================
+
+All three families below are licensed under the SIL Open Font License, Version 1.1,
+which permits self-hosting and redistribution provided this notice travels with them.
+License text: https://openfontlicense.org/
+
+Each file is the latin-subset variable woff2 as served by Google Fonts.
+
+  caveat.woff2            Caveat            wght 400-700  https://fonts.google.com/specimen/Caveat
+  inter.woff2             Inter             wght 400-700  https://fonts.google.com/specimen/Inter
+  jetbrains-mono.woff2    JetBrains Mono    wght 400-700  https://fonts.google.com/specimen/JetBrains+Mono
+
+Declared in src/fonts.css, registered as --font-* tokens in src/styles.css.

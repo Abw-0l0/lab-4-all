@@ -1,0 +1,82 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "apps/v1",
+            "kind": "ReplicaSet",
+            "metadata": {
+                "annotations": {
+                    "deployment.kubernetes.io/desired-replicas": "3",
+                    "deployment.kubernetes.io/max-replicas": "4",
+                    "deployment.kubernetes.io/revision": "1"
+                },
+                "creationTimestamp": "2026-08-27T19:45:43Z",
+                "generation": 1,
+                "labels": {
+                    "app": "kc-web",
+                    "pod-template-hash": "59886f5fc6"
+                },
+                "name": "kc-web-59886f5fc6",
+                "namespace": "default",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "Deployment",
+                        "name": "kc-web",
+                        "uid": "838c80ac-3e9c-4b07-b943-650959cd62a6"
+                    }
+                ],
+                "resourceVersion": "137780",
+                "uid": "63437b3b-75f1-43c5-a389-1c52d59b07fd"
+            },
+            "spec": {
+                "replicas": 3,
+                "selector": {
+                    "matchLabels": {
+                        "app": "kc-web",
+                        "pod-template-hash": "59886f5fc6"
+                    }
+                },
+                "template": {
+                    "metadata": {
+                        "labels": {
+                            "app": "kc-web",
+                            "pod-template-hash": "59886f5fc6"
+                        }
+                    },
+                    "spec": {
+                        "containers": [
+                            {
+                                "image": "nginx:alpine",
+                                "imagePullPolicy": "IfNotPresent",
+                                "name": "nginx",
+                                "resources": {},
+                                "terminationMessagePath": "/dev/termination-log",
+                                "terminationMessagePolicy": "File"
+                            }
+                        ],
+                        "dnsPolicy": "ClusterFirst",
+                        "restartPolicy": "Always",
+                        "schedulerName": "default-scheduler",
+                        "securityContext": {},
+                        "terminationGracePeriodSeconds": 30
+                    }
+                }
+            },
+            "status": {
+                "availableReplicas": 3,
+                "fullyLabeledReplicas": 3,
+                "observedGeneration": 1,
+                "readyReplicas": 3,
+                "replicas": 3,
+                "terminatingReplicas": 0
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

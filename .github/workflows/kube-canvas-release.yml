@@ -1,0 +1,42 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # required for npm provenance, which this repo is public enough to use
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - run: npm ci --foreground-scripts
+
+      - name: Tests must pass before anything is published
+        run: npm run kube:test
+
+      - name: The tag must match the package version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG=$(node -p "require('./packages/kube-canvas/server/package.json').version")
+          if [ "$TAG" != "$PKG" ]; then
+            echo "tag $TAG does not match package version $PKG" >&2
+            exit 1
+          fi
+
+      # prepack builds server + web, so the tarball can never lack the UI.
+      - name: Publish
+        run: npm publish -w kube-canvas --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

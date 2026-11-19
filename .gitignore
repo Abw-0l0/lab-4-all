@@ -1,7 +1,11 @@
 node_modules
 .next
 out
+dist
+.angular
 .env*.local
 *.tsbuildinfo
 next-env.d.ts
+test-results
+playwright-report
 .DS_Store

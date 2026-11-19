@@ -1,0 +1,104 @@
+/* Empty and error states (section 03), plus the tree and events views.
+   In both states the rail, legend and terminal stay live — only the canvas area
+   is replaced. */
+
+.state {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* --- empty ------------------------------------------------------------------ */
+.state--empty {
+  background: var(--surface-canvas);
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.empty { width: 420px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.empty__slots { display: flex; gap: 10px; }
+.empty__slots i {
+  width: 44px; height: 44px; border-radius: 9px;
+  border: 1.5px dashed var(--line-strong); background: var(--surface-sunk);
+}
+.empty__title { font-family: var(--sans); font-size: 20px; line-height: 26px; font-weight: 600; color: var(--text); }
+.empty__title span { font-family: var(--mono); color: var(--accent); }
+.empty__body { font-size: 13px; line-height: 20px; color: var(--text-dim); text-wrap: pretty; }
+.empty__actions { display: flex; gap: 8px; padding-top: 2px; }
+.empty__foot { font-family: var(--mono); font-size: 10px; color: var(--text-ghost); padding-top: 6px; }
+
+/* --- error ------------------------------------------------------------------
+   The last known graph stays on screen behind this panel, frozen and
+   desaturated, so you can see what you lost sight of. The wash is a separate
+   element mounted *under* the canvas: put it on top and the ghost graph is
+   washed out to nothing, which defeats the point of keeping it. */
+.state--wash {
+  position: absolute; inset: 0;
+  background: var(--surface-void);
+  background-image: repeating-linear-gradient(135deg, rgba(232, 95, 82, .05) 0 10px, transparent 10px 20px);
+}
+:root[data-theme="light"] .state--wash {
+  background-color: #FDF8F7;
+  background-image: repeating-linear-gradient(135deg, rgba(176, 52, 42, .06) 0 10px, transparent 10px 20px);
+}
+.state--error { background: none; }
+.canvas.is-frozen { background: none; pointer-events: none; }
+.canvas.is-frozen .canvas__world { opacity: .12; filter: grayscale(1); transition: none; }
+.canvas.is-frozen .canvas__world * { transition: none !important; animation: none !important; }
+/* the panel needs to hold its own against the ghost behind it */
+.err {
+  background: color-mix(in srgb, var(--surface-void) 88%, transparent);
+  padding: 22px 24px; border-radius: 12px; border: 1px solid var(--fail-bc);
+  backdrop-filter: blur(2px);
+}
+
+.err { width: 500px; max-width: calc(100% - 48px); display: flex; flex-direction: column; gap: 16px; }
+.err__head { display: flex; align-items: center; gap: 10px; }
+.err__mark {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  border: 2px solid var(--state-failed); color: var(--state-failed);
+  font-family: var(--mono); font-size: 12px; line-height: 19px; text-align: center;
+}
+.err__title { font-family: var(--sans); font-size: 20px; line-height: 26px; font-weight: 600; color: var(--text); }
+.err__body { font-size: 13px; line-height: 20px; color: var(--text-dim); text-wrap: pretty; }
+.err__list { display: flex; flex-direction: column; gap: 1px; border: 1px solid var(--fail-bc); border-radius: 8px; overflow: hidden; }
+.err__row { display: flex; align-items: center; gap: 10px; padding: 11px 13px; background: var(--surface-sunk); }
+.err__row--bad { background: var(--fail-bg); }
+.err__row--warn { background: var(--deg-bg); }
+.err__icon {
+  width: 14px; height: 14px; border-radius: 3px; flex: none;
+  font-family: var(--mono); font-size: 9px; line-height: 11px; text-align: center;
+}
+.err__what { font-family: var(--mono); font-size: 12px; color: var(--text); flex: 1; }
+.err__why { font-family: var(--mono); font-size: 11px; }
+.err__actions { display: flex; gap: 8px; }
+.err__note { font-family: var(--mono); font-size: 10px; color: var(--text-faint); text-wrap: pretty; }
+
+/* --- tree view ---------------------------------------------------------------
+   Not specified by the canvas; derived from the same ownership vocabulary so the
+   segmented control has no dead option. */
+.tree { position: absolute; inset: 0; overflow-y: auto; padding: 18px 22px; }
+.tree__row {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 5px 8px; border-radius: 5px;
+  transition: background var(--dur-state) linear;
+}
+.tree__row:hover { background: var(--line-hairline); }
+.tree__row.is-selected { background: var(--surface-raised); }
+.tree__rail { flex: none; color: var(--edge-owns); font-family: var(--mono); font-size: 11px; white-space: pre; }
+.tree__glyph {
+  width: 18px; height: 18px; border-radius: 4px; flex: none; text-align: center;
+  font-family: var(--mono); font-size: 9px; line-height: 14px;
+}
+.tree__kind { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; color: var(--text-ghost); width: 88px; flex: none; }
+.tree__name { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.tree__meta { font-family: var(--mono); font-size: 10px; color: var(--text-faint); margin-left: auto; }
+
+/* --- events view -------------------------------------------------------------
+   Same derivation: the live event stream the drawer shows per-object, unfiltered. */
+.events { position: absolute; inset: 0; overflow-y: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 7px; }
+.events__row { display: grid; grid-template-columns: 44px 68px 116px 172px 1fr; gap: 12px; align-items: baseline; }
+.events__age { font-family: var(--mono); font-size: 10px; color: var(--text-ghost); }
+.events__type { font-family: var(--mono); font-size: 10px; }
+.events__reason { font-family: var(--mono); font-size: 10px; }
+.events__obj { font-family: var(--mono); font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.events__msg { font-family: var(--mono); font-size: 11px; line-height: 16px; color: var(--text-dim); text-wrap: pretty; }
+.events__empty { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }

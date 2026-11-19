@@ -1,0 +1,31 @@
+{
+  "name": "@lab4all/web",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Lab 4 All web platform (Next.js)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/run-tests.mjs && node tests/kube-sim.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "acorn": "8.11.3",
+    "gsap": "3.12.5",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5.7.0"
+  }
+}

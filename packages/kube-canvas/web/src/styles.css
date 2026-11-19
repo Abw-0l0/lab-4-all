@@ -1,0 +1,35 @@
+/* The design system's token layer, carried over verbatim from the spec in
+   design/ — same colour, spacing, type and motion scales, both themes, and the
+   prefers-reduced-motion rules. Component styles live with their components. */
+@import './styles/fonts.css';
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--surface-void);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--type-3);
+  line-height: var(--lh-3);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; background: none; border: none; outline: none; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+
+kc-root { display: block; height: 100%; }
+
+/* scrollbars that belong to the palette rather than the OS */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-ghost); background-clip: content-box; }

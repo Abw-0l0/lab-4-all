@@ -1,0 +1,166 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # Three platforms, because every terminal bug this project has shipped was
+    # invisible on the one the author develops on. Windows carries all the
+    # hand-written platform code (PATHEXT, COMSPEC, useConpty, `cmd /c start`)
+    # and used to be tested by nobody.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        # engines says ">=20.11" — test the claim rather than assert it.
+        node: ['20.11', '22', '24']
+        exclude:
+          # The Node matrix is about our own engines claim, which is not
+          # platform-specific; one version each is enough to catch platform bugs.
+          - { os: macos-latest, node: '20.11' }
+          - { os: macos-latest, node: '24' }
+          - { os: windows-latest, node: '20.11' }
+          - { os: windows-latest, node: '24' }
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      # --foreground-scripts so a pty prebuild problem is visible in the log
+      # rather than silently leaving the terminal disabled.
+      - run: npm ci --foreground-scripts
+
+      - name: Unit tests and typecheck
+        run: npm run kube:test
+
+      - name: Build server and web
+        run: npm run kube:build
+
+      - name: The published tarball must contain the UI
+        shell: bash
+        run: |
+          npm pack -w kube-canvas --pack-destination /tmp
+          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/public/index.html'
+          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/cli.js'
+          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/public/fonts/'
+
+  # The job that would have caught the Linux terminal being silently absent.
+  #
+  # `ubuntu-latest` cannot catch it: GitHub's image ships Python and
+  # build-essential, so node-gyp succeeds there and the log looks clean. A user's
+  # box does not. This installs the real tarball into a stock node image with no
+  # toolchain — the actual shape of `npx kube-canvas` on a fresh machine.
+  linux-install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # -slim is glibc, alpine is musl and has no bash and no $SHELL.
+        image: ['node:20-slim', 'node:22-alpine']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --foreground-scripts
+      - run: npm run kube:build
+      - run: npm pack -w kube-canvas --pack-destination /tmp
+
+      - name: Install and assert the terminal is actually there
+        run: |
+          docker run --rm -v /tmp:/host:ro ${{ matrix.image }} sh -c '
+            set -e
+            mkdir -p /app && cd /app
+            npm init -y >/dev/null 2>&1
+            npm i /host/kube-canvas-*.tgz --no-audit --no-fund >/dev/null 2>&1
+
+            node --input-type=module -e "
+              import { loadPty, ptyBinding, ptyUnavailableReason } from \"/app/node_modules/kube-canvas/dist/pty/load.js\";
+              const m = await loadPty();
+              if (!m) {
+                console.error(\"no pty binding: \" + ptyUnavailableReason());
+                process.exit(1);
+              }
+              console.log(\"pty binding: \" + ptyBinding());
+            "
+          '
+
+      - name: It must be a real pty, not a pipe
+        run: |
+          docker run --rm -v /tmp:/host:ro ${{ matrix.image }} sh -c '
+            set -e
+            mkdir -p /app && cd /app
+            npm init -y >/dev/null 2>&1
+            npm i /host/kube-canvas-*.tgz --no-audit --no-fund >/dev/null 2>&1
+
+            node --input-type=module -e "
+              import { loadPty } from \"/app/node_modules/kube-canvas/dist/pty/load.js\";
+              import { PtySession } from \"/app/node_modules/kube-canvas/dist/pty/session.js\";
+              const pty = await loadPty();
+              let out = \"\";
+              const s = new PtySession(pty, { cwd: \"/tmp\", cols: 120, rows: 30, restricted: false },
+                                       { onData: (c) => { out += c; }, onExit: () => {} });
+              await new Promise((r) => setTimeout(r, 1500));
+              s.input(\"tty; tput cols\n\");
+              await new Promise((r) => setTimeout(r, 1500));
+              s.dispose();
+              const clean = out.replace(/\[[0-9;?]*[a-zA-Z]/g, \"\");
+              if (!/\/dev\/pts\//.test(clean)) { console.error(\"not a tty:\n\" + clean); process.exit(1); }
+              if (!/\b120\b/.test(clean)) { console.error(\"wrong width:\n\" + clean); process.exit(1); }
+              console.log(\"real pty at the requested size\");
+            "
+          '
+
+      - name: Starting without an opener must not kill the process
+        run: |
+          docker run --rm -v /tmp:/host:ro ${{ matrix.image }} sh -c '
+            set -e
+            mkdir -p /app /root/.kube && cd /app
+            npm init -y >/dev/null 2>&1
+            npm i /host/kube-canvas-*.tgz --no-audit --no-fund >/dev/null 2>&1
+
+            printf "apiVersion: v1\nkind: Config\nclusters: [{name: c, cluster: {server: \"https://127.0.0.1:6443\"}}]\nusers: [{name: u, user: {}}]\ncontexts: [{name: ctx, context: {cluster: c, user: u, namespace: default}}]\ncurrent-context: ctx\n" > /root/.kube/config
+
+            # Deliberately no --no-open. There is no xdg-open in this image, and
+            # spawn reports that through an async error event, not a throw.
+            ./node_modules/.bin/kube-canvas --port 3000 > /tmp/out.log 2>&1 &
+            PID=$!
+            sleep 20
+            kill -0 $PID 2>/dev/null || { echo "the CLI died on startup:"; cat /tmp/out.log; exit 1; }
+
+            node -e "
+              fetch(\"http://127.0.0.1:3000/api/health\")
+                .then((r) => r.json())
+                .then((d) => {
+                  const t = d.capabilities.terminal;
+                  console.log(JSON.stringify(t));
+                  if (!t.available) process.exit(1);
+                })
+            "
+            kill $PID
+          '
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --foreground-scripts
+      - run: npm run kube:build
+      # The e2e run drives a scripted cluster, so no Kubernetes is needed here.
+      - run: npx playwright install --with-deps chromium
+        working-directory: packages/kube-canvas/web
+      - run: npx playwright test --project=chromium-ci
+        working-directory: packages/kube-canvas/web

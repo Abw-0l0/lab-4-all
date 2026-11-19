@@ -1,0 +1,11 @@
+{
+  "name": "kube-canvas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A live Kubernetes cluster you can watch — implementation of the kube-canvas interface specification.",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}

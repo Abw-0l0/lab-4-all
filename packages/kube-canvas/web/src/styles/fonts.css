@@ -1,0 +1,39 @@
+/*
+  Self-hosted webfonts. Files live in public/, which angular.json globs into the
+  build root, so /fonts/x.woff2 resolves at runtime.
+
+  Self-hosted rather than linked from Google, because kube-canvas is a CLI you
+  run against your own cluster: often on a laptop with no route out, often behind
+  a proxy, sometimes air-gapped. A stylesheet fetched from fonts.googleapis.com
+  silently falls back to whatever the OS has when that fetch fails, and the
+  layout here is tuned to specific metrics. It also means running this tool does
+  not tell Google you ran it.
+
+  Each family is a *variable* font: one file covers the whole weight range, so
+  the font-weight range below must stay accurate or the browser will synthesise
+  bold. font-display: swap paints immediately in a fallback and swaps on arrival.
+
+  Two families, and only two. JetBrains Mono carries every identifier — pod
+  names, images, IPs, YAML, the terminal — because telling l from 1 from I and 0
+  from O is the whole job there. Inter carries prose and labels, which are the
+  parts a monospace face makes harder to read rather than easier.
+
+  See public/fonts/LICENSE.txt: both are SIL OFL 1.1 and the notice travels with
+  the files.
+*/
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/jetbrains-mono.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/inter.woff2') format('woff2');
+}

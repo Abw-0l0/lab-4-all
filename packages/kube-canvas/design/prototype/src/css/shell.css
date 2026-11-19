@@ -1,0 +1,165 @@
+/* App frame: top bar, manifest rail, legend bar, terminal. Section 01. */
+
+.app {
+  position: relative;
+  width: 100%; height: 100%;
+  background: var(--surface-canvas);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+
+/* --- top bar (44px) -------------------------------------------------------- */
+.topbar {
+  height: var(--topbar); flex: none;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center; gap: 14px; padding: 0 14px;
+  white-space: nowrap; overflow: hidden;
+}
+.topbar > * { flex: none; }
+.topbar .grow { flex: 1 1 auto; min-width: 0; }
+.topbar__dots { display: flex; gap: 6px; align-items: center; }
+.topbar__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
+.topbar__brand { font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+.watch {
+  display: flex; align-items: center; gap: 7px;
+  padding: 3px 9px; border-radius: 20px;
+  border: 1px solid var(--accent-line); background: var(--accent-bg);
+  font-family: var(--mono); font-size: 11px; color: var(--accent);
+  transition: border-color var(--dur-state) linear;
+}
+.watch i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: kc-pulse 2.4s ease-in-out infinite; }
+.watch:hover { border-color: var(--accent); }
+.watch--down { border-color: var(--fail-bc); background: var(--fail-bg); color: var(--state-failed); }
+.watch--down i { background: var(--state-failed); animation: none; }
+
+.seg {
+  display: flex; gap: 4px; padding: 2px;
+  background: var(--surface-canvas); border: 1px solid var(--line); border-radius: 6px;
+}
+.seg button {
+  font-family: var(--mono); font-size: 11px; padding: 3px 10px; border-radius: 4px;
+  color: var(--text-faint); transition: color var(--dur-state) linear, background var(--dur-state) linear;
+}
+.seg button:hover { color: var(--text-dim); }
+.seg button[aria-selected='true'] { background: var(--surface-raised); color: var(--text); }
+
+/* the event rate is the first thing to go when the window gets tight */
+.topbar__meta { font-family: var(--mono); font-size: 11px; color: var(--text-faint); }
+@media (max-width: 1280px) { .topbar__meta { display: none; } }
+@media (max-width: 1080px) { .topbar__brand { display: none; } }
+.topbar__btn {
+  font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+  border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px;
+  transition: color var(--dur-state) linear, border-color var(--dur-state) linear;
+}
+.topbar__btn:hover { color: var(--text); border-color: var(--line-strong); }
+
+/* --- body split ------------------------------------------------------------ */
+.body { flex: 1; display: flex; min-height: 0; }
+
+/* --- manifest rail (240px) ------------------------------------------------- */
+.rail {
+  width: var(--rail); flex: none;
+  background: var(--surface-panel); border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; min-height: 0;
+}
+.rail__ns { padding: 12px 12px 10px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.ns-current {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; background: var(--surface-raised);
+  border: 1px solid var(--line-strong); border-radius: 6px;
+  font-family: var(--mono); font-size: 13px; color: var(--text);
+  transition: border-color var(--dur-state) linear;
+}
+.ns-current:hover { border-color: var(--accent); }
+.ns-current__mark { width: 7px; height: 7px; background: var(--accent); transform: rotate(45deg); }
+.ns-alts { display: flex; gap: 6px; flex-wrap: wrap; }
+.ns-alts button {
+  font-family: var(--mono); font-size: 10px; padding: 2px 6px;
+  border: 1px solid var(--line); border-radius: 4px; color: var(--text-faint);
+  transition: color var(--dur-state) linear, border-color var(--dur-state) linear;
+}
+.ns-alts button:hover { color: var(--text); border-color: var(--line-strong); }
+
+.rail__head { padding: 12px 12px 6px; display: flex; align-items: center; justify-content: space-between; }
+.rail__files { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 6px; display: flex; flex-direction: column; gap: 1px; }
+.file {
+  display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+  padding: 5px 8px; border-radius: 5px;
+  font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+  transition: background var(--dur-state) linear, color var(--dur-state) linear;
+}
+.file:hover, .file.is-linked { background: var(--line-hairline); color: var(--text); }
+.file__icon { width: 12px; text-align: center; font-size: 10px; color: var(--text-faint); flex: none; }
+.file__name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file__tint { font-size: 9px; flex: none; }
+.rail__foot {
+  padding: 10px 12px; border-top: 1px solid var(--line);
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 10px; color: var(--text-faint);
+}
+
+/* --- centre column --------------------------------------------------------- */
+.centre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.stage { flex: 1; position: relative; overflow: hidden; min-height: 0; }
+
+/* --- legend bar (46px) ------------------------------------------------------ */
+.legend {
+  height: var(--legend); flex: none;
+  background: var(--surface-panel); border-top: 1px solid var(--line);
+  display: flex; align-items: center; gap: 16px; padding: 0 16px; overflow: hidden;
+  white-space: nowrap;
+}
+.legend > * { flex: none; }
+.legend__item { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; line-height: 14px; color: var(--text-dim); white-space: nowrap; }
+/* the phase key is the first thing allowed to be clipped on a narrow window */
+.legend__phases { display: flex; align-items: center; gap: 16px; min-width: 0; overflow: hidden; flex: 0 1 auto; }
+.legend__line { width: 26px; flex: none; }
+.legend__line--owns    { border-top: 1.5px solid var(--edge-owns); }
+.legend__line--selects { border-top: 1.5px dashed var(--edge-selects); }
+.legend__line--broken  { border-top: 2px dashed var(--edge-broken); }
+.legend__break {
+  width: 14px; height: 14px; border-radius: 50%; flex: none;
+  border: 1px solid var(--edge-broken); color: var(--edge-broken);
+  font-family: var(--mono); font-size: 9px; line-height: 12px; text-align: center;
+}
+.legend__swatch {
+  width: 16px; height: 16px; border-radius: 4px; flex: none; text-align: center;
+  font-family: var(--mono); font-size: 9px; line-height: 13px;
+}
+
+/* --- terminal (280px) ------------------------------------------------------- */
+.terminal {
+  /* 280px is the specified height; on a short window the canvas needs the room
+     more than the scrollback does */
+  height: min(var(--terminal), 34vh); flex: none;
+  background: var(--surface-term); border-top: 1px solid var(--line);
+  display: flex; flex-direction: column;
+  transition: height var(--dur-drawer) var(--ease-drawer);
+}
+.terminal.is-collapsed { height: 30px; }
+.terminal__tabs {
+  height: 30px; flex: none; display: flex; align-items: center; gap: 12px;
+  padding: 0 14px; border-bottom: 1px solid var(--line-hairline);
+  font-family: var(--mono); font-size: 11px; color: var(--text-faint);
+}
+.terminal__tab { color: var(--text-faint); transition: color var(--dur-state) linear; }
+.terminal__tab:hover { color: var(--text-dim); }
+.terminal__tab[aria-selected='true'] {
+  color: var(--text); border-bottom: 1px solid var(--accent);
+  padding-bottom: 6px; margin-top: 6px;
+}
+.terminal__body {
+  flex: 1; min-height: 0; overflow-y: auto;
+  padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; justify-content: flex-end;
+}
+.terminal__line { font-family: var(--mono); font-size: 12px; line-height: 17px; white-space: pre-wrap; word-break: break-word; }
+.terminal__prompt { display: flex; gap: 8px; align-items: center; padding-top: 4px; }
+.terminal__prompt span { font-family: var(--mono); font-size: 12px; color: var(--accent); flex: none; }
+.terminal__input { flex: 1; font-family: var(--mono); font-size: 12px; color: var(--text); caret-color: var(--accent); min-width: 0; }
+.terminal__caret { width: 7px; height: 15px; background: var(--accent); flex: none; animation: kc-caret 1s step-end infinite; }
+/* the block caret is an idle affordance — the real one takes over on focus */
+.terminal__prompt:focus-within .terminal__caret { display: none; }
+.terminal.is-collapsed .terminal__body { display: none; }

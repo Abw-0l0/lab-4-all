@@ -1,0 +1,178 @@
+/* The graph canvas: node containers, holding area, controllers, services, pods
+   and the three edge types. Sections 01 and 04. */
+
+.canvas {
+  position: absolute; inset: 0;
+  background: var(--surface-canvas);
+  /* the world can be larger than the viewport — scroll rather than clip */
+  overflow: auto;
+}
+.canvas__world {
+  position: absolute; inset: 0;
+  /* the grid belongs to the world, so it scrolls and pans with the graph */
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  transition: transform var(--dur-drawer) var(--ease-drawer);
+}
+
+/* --- edges -----------------------------------------------------------------
+   An edge is a zero-height div with a top border, rotated about its start point.
+   Retraction is scaleX 1 to 0 from the owner end, which is why the origin is 0.
+   --------------------------------------------------------------------------- */
+.edge {
+  position: absolute; left: 0; top: 0; height: 0; z-index: 2;
+  transform-origin: 0 50%; pointer-events: none;
+  transition: transform var(--dur-retract) var(--ease-arrive),
+              opacity   var(--dur-state)   linear;
+}
+.edge--own { border-top: 1.5px solid var(--edge-owns); }
+.edge--sel { border-top: 1.5px dashed var(--edge-selects); }
+.edge--bad { border-top: 2px dashed var(--edge-broken); }
+
+/* break marker at the midpoint of a broken selection edge */
+.edge-break {
+  position: absolute; left: 0; top: 0; z-index: 5;
+  width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+  background: var(--fail-bg); border: 1px solid var(--edge-broken); color: var(--edge-broken);
+  font-family: var(--mono); font-size: 10px; line-height: 14px; text-align: center;
+  pointer-events: none; transition: opacity var(--dur-state) linear;
+}
+
+/* invisible fat hit area so a 1.5px line is actually hoverable */
+.edge-hit {
+  position: absolute; left: 0; top: 0; height: 13px; margin-top: -6px; z-index: 3;
+  cursor: crosshair; transform-origin: 0 50%;
+}
+
+/* the hovered edge, drawn above everything with both endpoints marked */
+.edge-hot { position: absolute; left: 0; top: 0; height: 0; z-index: 7; transform-origin: 0 50%; pointer-events: none; }
+.edge-cap {
+  position: absolute; left: 0; top: 0; z-index: 8;
+  width: 13px; height: 13px; margin: -7px 0 0 -7px;
+  background: var(--surface-canvas); pointer-events: none;
+}
+.edge-cap--src { border-radius: 50%; }
+.edge-cap--dst { border-radius: 3px; }
+.edge-tip {
+  position: absolute; left: 0; top: 0; z-index: 9;
+  margin: -15px 0 0 -1px; padding: 5px 9px; border-radius: 6px;
+  background: var(--surface-term); white-space: nowrap;
+  display: flex; align-items: center; gap: 7px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .7); pointer-events: none;
+  font-family: var(--mono); font-size: 10px;
+}
+.edge-tip__from { color: var(--text-dim); }
+.edge-tip__to   { color: var(--text); }
+:root[data-theme="light"] .edge-tip { box-shadow: 0 6px 22px rgba(0, 0, 0, .16); }
+
+/* --- node containers -------------------------------------------------------- */
+.node-box {
+  position: absolute; z-index: 1;
+  border: 1px solid var(--line-node); border-radius: 12px;
+  background: var(--surface-node);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .02);
+  transition: border-color var(--dur-state) linear, opacity var(--dur-state) linear;
+}
+.node-box.is-accepting { border-color: var(--accent); }
+.node-box__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; line-height: 14px; }
+.node-box__mark { width: 10px; height: 10px; border: 1.5px solid var(--text-ghost); border-radius: 2px; flex: none; }
+.node-box__id { font-family: var(--mono); font-size: 12px; line-height: 14px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-box__load { font-family: var(--mono); font-size: 10px; line-height: 14px; color: var(--text-faint); }
+.node-box__meta { padding: 4px 12px 0; font-family: var(--mono); font-size: 9px; line-height: 12px; letter-spacing: .1em; color: var(--text-ghost); }
+.node-box__hit { position: absolute; inset: 0; cursor: pointer; border-radius: 12px; }
+
+/* --- holding area ----------------------------------------------------------- */
+.holding {
+  position: absolute; z-index: 1;
+  border: 1.5px dashed var(--text-ghost); border-radius: 12px;
+  background: repeating-linear-gradient(135deg, var(--surface-sunk) 0 8px, var(--surface-node) 8px 16px);
+  transition: opacity var(--dur-state) linear;
+}
+.holding__head { padding: 9px 12px 0; display: flex; gap: 8px; align-items: center; }
+
+/* --- controllers ------------------------------------------------------------ */
+.ctrl {
+  position: absolute; z-index: 4; border-radius: 8px;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  padding: 0 12px; text-align: left; cursor: pointer;
+  transition: opacity var(--dur-state) linear,
+              transform var(--dur-move) var(--ease-arrive),
+              border-color var(--dur-state) linear;
+}
+/* explicit line-heights: these boxes have fixed heights from the geometry scale,
+   so they must not inherit the 20px prose leading */
+.ctrl__head  { display: flex; align-items: center; gap: 7px; line-height: 12px; }
+.ctrl__kind  { font-family: var(--mono); font-size: 9px; line-height: 12px; letter-spacing: .1em; }
+.ctrl__scale { font-family: var(--mono); font-size: 10px; line-height: 12px; color: var(--text-dim); }
+.ctrl__name  { font-family: var(--mono); font-size: 12px; line-height: 15px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctrl--DEPLOYMENT { background: var(--ctrl-dep-bg); border: 1px solid var(--ctrl-dep-bc); }
+.ctrl--REPLICASET { background: var(--ctrl-rs-bg);  border: 1px solid var(--ctrl-rs-bc); }
+.ctrl--DAEMONSET  { background: var(--ctrl-ds-bg);  border: 1px solid var(--ctrl-ds-bc); }
+.ctrl--STATEFULSET { background: var(--ctrl-dep-bg); border: 1px solid var(--ctrl-dep-bc); }
+.ctrl--DEPLOYMENT .ctrl__kind, .ctrl--STATEFULSET .ctrl__kind { color: var(--accent); }
+.ctrl--REPLICASET .ctrl__kind { color: var(--ctrl-rs-fg); }
+.ctrl--DAEMONSET  .ctrl__kind { color: var(--ctrl-ds-fg); }
+.ctrl.is-hot { border-color: var(--accent-soft); }
+.ctrl.is-selected { box-shadow: 0 0 0 2px var(--accent-soft); }
+.ctrl.is-dead .ctrl__name { text-decoration: line-through; }
+
+/* --- services --------------------------------------------------------------- */
+.svc {
+  position: absolute; z-index: 4; border-radius: 8px;
+  background: var(--svc-bg); border: 1px solid var(--svc-bc);
+  padding: 8px 11px; display: flex; flex-direction: column; gap: 3px;
+  text-align: left; cursor: pointer;
+  transition: opacity var(--dur-state) linear, border-color var(--dur-state) linear;
+}
+.svc.is-hot { border-color: var(--edge-selects); }
+.svc.is-selected { box-shadow: 0 0 0 2px var(--edge-selects); }
+.svc__head { display: flex; align-items: center; gap: 6px; line-height: 12px; }
+.svc__ring { width: 8px; height: 8px; border: 1.5px dashed var(--edge-selects); border-radius: 50%; flex: none; }
+.svc__kind { font-family: var(--mono); font-size: 9px; line-height: 12px; letter-spacing: .1em; color: var(--edge-selects); }
+.svc__name { font-family: var(--mono); font-size: 12px; line-height: 15px; color: var(--text); }
+.svc__ep   { font-family: var(--mono); font-size: 10px; line-height: 13px; color: var(--text-dim); }
+.svc__ep.is-short { color: var(--state-failed); }
+
+/* --- pods -------------------------------------------------------------------- */
+.pod {
+  position: absolute; left: 0; top: 0; z-index: 4;
+  width: var(--pod); height: var(--pod); border-radius: 9px;
+  padding: 6px; display: flex; flex-direction: column; justify-content: space-between;
+  text-align: left; cursor: pointer; transform-origin: 50% 50%;
+  transition: transform var(--dur-move) var(--ease-arrive),
+              opacity var(--dur-state) linear,
+              background var(--dur-state) linear,
+              border-color var(--dur-state) linear;
+}
+.pod__top { display: flex; align-items: flex-start; justify-content: space-between; }
+.pod__glyph { font-family: var(--mono); font-size: 13px; line-height: 13px; }
+.pod__name { font-family: var(--mono); font-size: 9px; line-height: 11px; color: var(--text-dim); word-break: break-all; }
+.pod.is-terminating .pod__name { text-decoration: line-through; }
+.pod.is-selected { box-shadow: 0 0 0 2px var(--accent-soft); }
+.pod.is-flash { animation: kc-flash var(--dur-state) linear; }
+
+/* restart badge: 0 absent, 1-2 amber text, 3+ inverted solid fill */
+.pod__rs {
+  font-family: var(--mono); font-size: 9px; line-height: 11px;
+  padding: 0 3px; border-radius: 3px; color: var(--state-degraded);
+  transition: background var(--dur-tick) linear, color var(--dur-tick) linear;
+}
+.pod__rs.is-hot { background: var(--state-failed); color: var(--fail-bg); }
+
+/* --- compact mode, above 60 pods --------------------------------------------
+   Names drop, glyph and border survive, ownership bundles per controller. */
+.compact { position: absolute; inset: 0; overflow-y: auto; padding: 18px; }
+.compact__head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.compact__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 10px; }
+.compact__node {
+  border: 1px solid var(--line-node); border-radius: 8px; background: var(--surface-node);
+  padding: 8px; display: flex; flex-direction: column; gap: 7px;
+}
+.compact__id { font-family: var(--mono); font-size: 9px; color: var(--text-ghost); }
+.compact__pods { display: flex; flex-wrap: wrap; gap: 4px; }
+.compact__pod {
+  width: 18px; height: 18px; border-radius: 4px; text-align: center;
+  font-family: var(--mono); font-size: 9px; line-height: 14px; cursor: pointer; padding: 0;
+  transition: opacity var(--dur-state) linear;
+}
+.compact__note { margin-top: 12px; max-width: 840px; font-size: 12px; line-height: 18px; color: var(--text-dim); }
