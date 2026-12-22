@@ -16,12 +16,10 @@ export const kubernetes: Module = {
   ],
   callout: {
     title: "Run it on your own cluster",
-    body: "The simulators need nothing installed. kube-canvas is the real tool: it watches a live cluster and gives you a terminal next to the graph. Needs Git, Node 20.19+ and a kubeconfig (kind works).",
+    body: "The simulators need nothing installed. kube-canvas is the real tool: it watches a live cluster and gives you a terminal next to the graph. Needs Node 20.19+ and a kubeconfig (kind works).",
     code: [
       "kind create cluster --name demo",
-      "git clone https://github.com/Abw-0l0/lab-4-all.git && cd lab-4-all",
-      "npm install && npm run kube:build",
-      "npm run kube:start -- --namespace default",
+      "npx kube-canvas --namespace default",
     ],
     link: { label: "kube-canvas source", href: "https://github.com/Abw-0l0/lab-4-all/tree/main/packages/kube-canvas" },
   },
