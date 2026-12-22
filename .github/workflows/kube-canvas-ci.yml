@@ -26,14 +26,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        # engines says ">=20.11" — test the claim rather than assert it.
-        node: ['20.11', '22', '24']
+        # 20.19 is the oldest Node 20 that vitest runs on. The ">=20.11" in engines
+        # is tested by linux-install, which runs the real tarball on 20.11.
+        node: ['20.19', '22', '24']
         exclude:
           # The Node matrix is about our own engines claim, which is not
           # platform-specific; one version each is enough to catch platform bugs.
-          - { os: macos-latest, node: '20.11' }
+          - { os: macos-latest, node: '20.19' }
           - { os: macos-latest, node: '24' }
-          - { os: windows-latest, node: '20.11' }
+          - { os: windows-latest, node: '20.19' }
           - { os: windows-latest, node: '24' }
 
     steps:
@@ -58,9 +59,11 @@ jobs:
         shell: bash
         run: |
           npm pack -w kube-canvas --pack-destination /tmp
-          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/public/index.html'
-          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/cli.js'
-          tar -tzf /tmp/kube-canvas-*.tgz | grep -q 'package/dist/public/fonts/'
+          # Not piped: grep -q stops reading early, and pipefail reports that as a failure.
+          tar -tzf /tmp/kube-canvas-*.tgz > /tmp/tarball-files.txt
+          grep -q 'package/dist/public/index.html' /tmp/tarball-files.txt
+          grep -q 'package/dist/cli.js' /tmp/tarball-files.txt
+          grep -q 'package/dist/public/fonts/' /tmp/tarball-files.txt
 
   # The job that would have caught the Linux terminal being silently absent.
   #
@@ -74,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         # -slim is glibc, alpine is musl and has no bash and no $SHELL.
-        image: ['node:20-slim', 'node:22-alpine']
+        image: ['node:20.11-slim', 'node:22-alpine']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -120,7 +123,7 @@ jobs:
               const s = new PtySession(pty, { cwd: \"/tmp\", cols: 120, rows: 30, restricted: false },
                                        { onData: (c) => { out += c; }, onExit: () => {} });
               await new Promise((r) => setTimeout(r, 1500));
-              s.input(\"tty; tput cols\n\");
+              s.input(\"tty; stty size\n\");
               await new Promise((r) => setTimeout(r, 1500));
               s.dispose();
               const clean = out.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, \"\");
