@@ -13,3 +13,5 @@ playwright-report
 .vercel
 .env*
 !.env.example
+# copied from packages/kube-canvas by prepack
+packages/kube-canvas/server/README.md

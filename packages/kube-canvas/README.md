@@ -3,14 +3,10 @@
 Watch your Kubernetes cluster live in the browser, with an integrated terminal.
 
 ```sh
-git clone https://github.com/Abw-0l0/lab-4-all && cd lab-4-all
-npm install
-npm run kube:build
-npm run kube:start -- --namespace default
+npx kube-canvas --namespace default
 ```
 
-Once it is published to npm, `npx kube-canvas --namespace default` will do the
-same without a checkout.
+Needs Node 20.19+ or 22.12+ and a kubeconfig.
 
 kube-canvas opens a graph of what is actually running — everything
 `kubectl get all` returns, plus the control plane that runs it. Deployments
@@ -21,27 +17,25 @@ pod you delete in the terminal is struck through, its edges retract toward the
 controller that will react, and the replacement grows out of that controller a
 moment later.
 
-Built from the interface specification in [design/](design/).
+Built from the interface specification in [design/](https://github.com/Abw-0l0/lab-4-all/tree/main/packages/kube-canvas/design).
 
 ---
 
 ## Quickstart against kind
 
-kube-canvas lives in the lab-4-all monorepo. Every command in this README runs
-from the monorepo root:
-
 ```sh
 kind create cluster --name demo
+npx kube-canvas --namespace default
+```
+
+To run it from source instead, clone the lab-4-all monorepo. Every `npm run`
+command in this README runs from its root:
+
+```sh
 git clone https://github.com/Abw-0l0/lab-4-all && cd lab-4-all
 npm install
 npm run kube:build     # builds the server and the UI it serves
 npm run kube:start -- --namespace default
-```
-
-Once it is published, there is nothing to clone:
-
-```sh
-npx kube-canvas --namespace default
 ```
 
 `npm run kube:build` has to build both workspaces: the browser UI lives in
@@ -54,7 +48,7 @@ Then, in the integrated terminal or another shell:
 
 ```sh
 # a Deployment, a Service, and a broken one
-kubectl apply -f packages/kube-canvas/examples/shop.yaml
+kubectl apply -f https://raw.githubusercontent.com/Abw-0l0/lab-4-all/main/packages/kube-canvas/examples/shop.yaml
 kubectl scale deploy/web --replicas=5   # watch pods grow out of the ReplicaSet
 kubectl delete pod <one of them>        # watch the cascade and the replacement
 kubectl set selector svc/web app=nope   # watch every selection edge go stale
@@ -302,7 +296,7 @@ npm start -w @kube-canvas/web                 # terminal 2, proxies to :3000
   kube-canvas starts with the terminal disabled and prints the install command
   for that platform, rather than refusing to run.
 
-  CI installs the real tarball into stock `node:20-slim` and `node:22-alpine`
+  CI installs the real tarball into stock `node:20.19-slim` and `node:22-alpine`
   containers and asserts the terminal is present and is a genuine pty. That job
   exists because `ubuntu-latest` cannot catch this: GitHub's image ships the
   toolchain a user's box does not, so node-gyp succeeds there and the log looks

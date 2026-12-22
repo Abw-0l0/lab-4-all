@@ -29,7 +29,7 @@
     "test": "vitest run && npm run typecheck",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.test.json",
-    "prepack": "npm --prefix ../../.. run kube:build"
+    "prepack": "npm --prefix ../../.. run kube:build && node -e \"fs.copyFileSync('../README.md','README.md')\""
   },
   "dependencies": {
     "@fastify/static": "^10.1.3",
