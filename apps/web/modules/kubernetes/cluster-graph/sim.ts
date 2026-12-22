@@ -40,7 +40,7 @@ export const emptyCluster = (): Cluster => ({ deployments: [], replicaSets: [], 
 
 const ALPHABET = "bcdfghjklmnpqrstvwxz2456789";
 /** deterministic short suffix, like the random one Kubernetes appends */
-const suffix = (n: number, len: number) => {
+export const suffix = (n: number, len: number) => {
   let s = "";
   let x = n * 2654435761 + 97;
   for (let i = 0; i < len; i++) {

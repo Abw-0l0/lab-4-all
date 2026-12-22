@@ -1,0 +1,368 @@
+/* Rolling updates lab. --v is the colour of a version, --s the colour of a pod's state. */
+
+/* the note above the picture changes with every step: reserve its lines so nothing below jumps */
+@media (max-width: 1023px) {
+  div:has(> main .kr-lab) > p {
+    min-height: calc(4.2em + 12px);
+    align-items: flex-start;
+  }
+  /* on small screens the page area scrolls, not the two cards inside it */
+  main:has(.kr-lab) {
+    grid-auto-rows: max-content;
+  }
+}
+
+.kr-lab {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- Deployment -> ReplicaSets, drawn as a tree ---------- */
+.kr-lanes {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 22px;
+  overflow: hidden;
+  list-style: none;
+}
+.kr-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--v);
+  border-radius: 12px;
+  background: #080808;
+}
+.kr-lane.kr-full {
+  flex: 1 1 auto;
+  max-height: 150px;
+}
+.kr-dense .kr-lane.kr-full {
+  max-height: none;
+}
+.kr-lane:not(.kr-full) {
+  padding-block: 7px;
+}
+.kr-lane.kr-folded {
+  --v: #2e2e2e;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kr-head {
+  min-width: 0;
+}
+/* the branch from the Deployment to this ReplicaSet */
+.kr-lane::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  bottom: 50%;
+  left: -14px;
+  width: 11px;
+  border-bottom: 1.5px solid #2e2e2e;
+  border-left: 1.5px solid #2e2e2e;
+  border-bottom-left-radius: 8px;
+}
+/* and on to the next one */
+.kr-lane:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 10px);
+  bottom: -1px;
+  left: -14px;
+  border-left: 1.5px solid #2e2e2e;
+}
+.kr-pods {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kr-pod {
+  --s: var(--v);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 11px 11px;
+  border: 1px solid color-mix(in srgb, var(--s) 70%, transparent);
+  border-radius: 10px;
+  background: #0a0a0a;
+  font-size: 12.5px;
+  line-height: 1.35;
+  transition:
+    opacity 0.35s ease,
+    border-color 0.35s ease,
+    background-color 0.35s ease;
+  animation: kr-in 0.35s ease both;
+}
+/* many pods: smaller tiles, so the whole picture still fits */
+.kr-dense .kr-pods {
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 6px;
+}
+.kr-dense .kr-pod {
+  gap: 0;
+  padding: 5px 8px 6px;
+  font-size: 11px;
+}
+.kr-pod[data-phase="ready"] {
+  background: color-mix(in srgb, var(--v) 16%, #0a0a0a);
+}
+.kr-pod[data-phase="creating"],
+.kr-pod[data-phase="starting"] {
+  --s: var(--color-k-timer);
+}
+.kr-pod[data-phase="creating"] {
+  border-style: dashed;
+}
+.kr-pod[data-phase="pullerr"],
+.kr-pod[data-phase="probefail"] {
+  --s: var(--color-k-async);
+}
+.kr-pod[data-phase="terminating"] {
+  --s: var(--color-soft);
+  border-color: #2e2e2e;
+  opacity: 0.8;
+}
+.kr-pod[data-phase="terminating"] .kr-name {
+  text-decoration: line-through;
+}
+
+/* ---------- the two bounds ---------- */
+.kr-cells {
+  display: grid;
+  gap: 3px;
+}
+.kr-cell {
+  --s: var(--v);
+  height: 26px;
+  min-width: 0;
+  padding: 0 2px;
+  overflow: hidden;
+  border: 1px solid var(--s);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 24px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e6e6e6;
+  transition: background-color 0.35s ease;
+}
+.kr-cell[data-kind="ready"] {
+  background: var(--v);
+  color: #000;
+  font-weight: 500;
+}
+.kr-cell[data-kind="wait"] {
+  --s: var(--color-k-timer);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--color-k-timer) 22%, transparent) 5px 7px);
+}
+.kr-cell[data-kind="bad"] {
+  --s: var(--color-k-async);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--color-k-async) 26%, transparent) 5px 7px);
+}
+.kr-cell[data-kind="free"] {
+  --s: #2e2e2e;
+  border-style: dashed;
+  color: var(--color-muted);
+}
+/* a line with a tick at both ends, as wide as the pods it talks about */
+.kr-span {
+  height: 6px;
+  border: 1.5px solid #5a5a5a;
+  border-width: 0 1.5px 1.5px;
+  transition: width 0.35s ease;
+}
+.kr-span.kr-over {
+  border-width: 1.5px 1.5px 0;
+}
+
+/* ---------- what users see: one column of requests per step, newest on the right ---------- */
+.kr-strip {
+  --h: clamp(84px, 12vh, 124px);
+  --w: 29px;
+  display: flex;
+  height: var(--h);
+  flex-flow: row-reverse wrap;
+  gap: 0 3px;
+  overflow: hidden;
+}
+.kr-col {
+  display: grid;
+  height: var(--h);
+  flex: 1 0 var(--w);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 3px;
+}
+.kr-req {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--v) 82%, #000);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #000;
+}
+.kr-req.kr-none {
+  border: 1px solid var(--color-k-async);
+  background: color-mix(in srgb, var(--color-k-async) 14%, transparent);
+  color: var(--color-k-async);
+}
+.kr-col:first-child {
+  animation: kr-in 0.35s ease both;
+}
+
+/* ---------- controls ---------- */
+.kr-seg {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #1f1f1f;
+  background: #0a0a0a;
+  font-size: 12px;
+  color: var(--color-body);
+  cursor: pointer;
+}
+.kr-seg:first-child {
+  border-radius: 18px 0 0 18px;
+}
+.kr-seg:last-child {
+  margin-left: -1px;
+  border-radius: 0 18px 18px 0;
+}
+.kr-seg:hover {
+  color: #fff;
+}
+.kr-seg[aria-pressed="true"] {
+  position: relative;
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, #0a0a0a);
+  color: #fff;
+}
+.kr-seg:focus-visible {
+  z-index: 1;
+}
+.kr-select {
+  min-height: 36px;
+  width: 100%;
+  appearance: none;
+  padding: 0 32px 0 14px;
+  border: 1px solid #1f1f1f;
+  border-radius: 18px;
+  background: #0a0a0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%238a8a8a' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center;
+  font-size: 12px;
+  cursor: pointer;
+}
+.kr-select:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.kr-select option {
+  background: #0c0c0c;
+  color: #e6e6e6;
+}
+
+@keyframes kr-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* short laptop screens: tighter, so the strip stays in view; big screens: larger pods */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .kr-lab {
+    gap: 10px;
+  }
+  .kr-lane.kr-full {
+    padding-block: 7px;
+  }
+  .kr-pod {
+    gap: 0;
+    padding: 7px 10px 8px;
+  }
+}
+@media (min-width: 1600px) and (min-height: 950px) {
+  .kr-lane.kr-full {
+    max-height: 210px;
+  }
+  .kr-lanes:not(.kr-dense) .kr-pods {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+  }
+  .kr-lanes:not(.kr-dense) .kr-pod {
+    gap: 6px;
+    padding: 16px 16px 17px;
+    font-size: 15px;
+  }
+  .kr-strip {
+    --w: 34px;
+  }
+}
+
+@media (max-width: 640px) {
+  .kr-strip {
+    --h: 88px;
+    --w: 24px;
+  }
+  .kr-lanes {
+    padding-left: 16px;
+  }
+  .kr-lane.kr-full {
+    max-height: none;
+  }
+  .kr-lane {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 9px 10px;
+  }
+  .kr-lane::before,
+  .kr-lane:not(:last-child)::after {
+    left: -11px;
+  }
+  .kr-lane::before {
+    width: 8px;
+  }
+  .kr-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .kr-lane:not(.kr-full, .kr-folded) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .kr-pods,
+  .kr-dense .kr-pods {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 6px;
+  }
+  .kr-pod {
+    gap: 0;
+    padding: 5px 8px 6px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-pod,
+  .kr-cell,
+  .kr-span,
+  .kr-col:first-child {
+    transition: none;
+    animation: none;
+  }
+}

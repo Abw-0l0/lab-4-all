@@ -3,7 +3,17 @@ name: ci
 on:
   push:
     branches: [main]
+    paths:
+      - 'packages/kube-canvas/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/kube-canvas-ci.yml'
   pull_request:
+    paths:
+      - 'packages/kube-canvas/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/kube-canvas-ci.yml'
 
 jobs:
   test:
@@ -113,7 +123,7 @@ jobs:
               s.input(\"tty; tput cols\n\");
               await new Promise((r) => setTimeout(r, 1500));
               s.dispose();
-              const clean = out.replace(/\[[0-9;?]*[a-zA-Z]/g, \"\");
+              const clean = out.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, \"\");
               if (!/\/dev\/pts\//.test(clean)) { console.error(\"not a tty:\n\" + clean); process.exit(1); }
               if (!/\b120\b/.test(clean)) { console.error(\"wrong width:\n\" + clean); process.exit(1); }
               console.log(\"real pty at the requested size\");

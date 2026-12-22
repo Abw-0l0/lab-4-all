@@ -1,0 +1,391 @@
+/* Scope & hoisting lab: scopes are boxes inside boxes, and every name is a line through time.
+   All timelines share one axis (the whole run), so the "now" marks line up across the boxes. */
+.el-lab .sh-board {
+  flex: 1;
+}
+.el-lab .sh-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  margin: 0 -0.4em;
+  padding: 0.2em 0.4em 0.4em;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+}
+.el-lab .sh-tree {
+  container-type: inline-size;
+  min-height: 100%;
+  display: grid;
+}
+
+/* ---------- a scope ---------- */
+.el-lab .sh-box {
+  --c: var(--k-fn);
+  position: relative;
+  min-width: 0;
+  padding: 0.6em var(--pad) 0.75em;
+  border-radius: 0.9em;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 6%, var(--surface));
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    opacity 0.25s;
+}
+.el-lab .sh-box .sh-box {
+  margin-top: 0.9em;
+}
+.el-lab .sh-box .sh-box:not([data-flip]) {
+  animation: sh-open 0.35s ease-out;
+}
+.el-lab .sh-box.is-current {
+  border-color: var(--c);
+}
+.el-lab .sh-box.is-opening {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
+}
+.el-lab .sh-box.is-gone {
+  border-style: dashed;
+  opacity: 0.4;
+}
+.el-lab .sh-box.is-kept {
+  border-style: dashed;
+}
+.el-lab .sh-box > header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8em;
+  min-width: 0;
+}
+.el-lab .sh-box > header b {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  font-family: var(--mono);
+  font-size: 0.95em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .sh-box > header span {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.74em;
+  color: var(--c);
+  white-space: nowrap;
+}
+/* the search passes this box and moves on */
+.el-lab .sh-box > header em {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.05em 0.75em;
+  border-radius: 99px;
+  border: 1px solid #3a3a3a;
+  background: #141414;
+  color: var(--ink);
+  font-size: 0.76em;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: sh-tag 0.25s ease-out both;
+  animation-delay: calc(0.15s + var(--at) * 0.3s);
+}
+.el-lab .sh-box > header em i {
+  font-style: normal;
+  color: var(--k-micro);
+}
+.el-lab .sh-box > header em.is-lost {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+/* ---------- names ---------- */
+.el-lab .sh-box > ul {
+  display: grid;
+  grid-template-columns: auto fit-content(12em) minmax(0, 1fr) 42cqw;
+  gap: 0.12em 0;
+  list-style: none;
+  margin: 0.35em 0 0;
+  /* boxes further out leave room on the right, so all timelines end at the same place */
+  padding: 0 calc((var(--deep) - var(--d)) * (var(--pad) + 1px)) 0 0;
+}
+.el-lab .sh-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0 0 0 -0.45em;
+  padding-left: 0.45em;
+  border-radius: 0.4em;
+  font-family: var(--mono);
+  font-size: 0.9em;
+  line-height: 2.1;
+  transition: background-color 0.25s;
+}
+.el-lab .sh-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .sh-kind {
+  padding-right: 0.7em;
+  color: var(--muted);
+}
+.el-lab .sh-name {
+  padding-right: 1.4em;
+  color: var(--ink);
+}
+.el-lab .sh-val {
+  padding-right: 1.2em;
+  color: var(--k-net);
+}
+.el-lab .is-undefined .sh-val,
+.el-lab .is-gone .sh-val {
+  color: var(--muted);
+}
+.el-lab .is-locked .sh-name {
+  color: var(--muted);
+}
+.el-lab .is-locked .sh-val {
+  color: var(--k-timer);
+}
+.el-lab .sh-row.is-gone {
+  opacity: 0.5;
+}
+.el-lab .sh-row.is-hit {
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+}
+.el-lab .sh-row.is-hit .sh-name {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .sh-row.is-bad {
+  background: color-mix(in srgb, var(--err) 24%, transparent);
+  box-shadow: inset 0 0 0 1px var(--err);
+}
+.el-lab .sh-row.is-bad .sh-name,
+.el-lab .sh-row.is-bad .sh-val {
+  color: var(--err);
+  font-weight: 600;
+}
+.el-lab .sh-lock {
+  display: inline-block;
+  width: 0.85em;
+  height: 1em;
+  margin-right: 0.35em;
+  vertical-align: -0.1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.el-lab .sh-lock rect {
+  fill: currentColor;
+  stroke: none;
+}
+/* names drop in one after the other when their scope opens */
+.el-lab .is-opening > ul > .sh-row {
+  animation: sh-drop 0.35s ease-out both;
+  animation-delay: calc(var(--i) * 0.07s);
+}
+.el-lab .is-opened .sh-lock {
+  animation: sh-unlock 0.5s ease-out;
+}
+.el-lab .is-bad .sh-lock {
+  animation: sh-shake 0.4s ease-out 0.2s;
+}
+
+/* ---------- a name through time ---------- */
+.el-lab .sh-track {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  min-height: 1.3em;
+}
+.el-lab .sh-track i {
+  position: absolute;
+  top: 50%;
+  height: 0.8em;
+  margin-top: -0.4em;
+}
+.el-lab .sh-track .is-ready,
+.el-lab .sh-key .is-ready {
+  background: var(--k-net);
+  border-radius: 0.15em;
+}
+.el-lab .sh-track .is-locked,
+.el-lab .sh-key .is-locked {
+  border-radius: 0.15em;
+  background: repeating-linear-gradient(-52deg, var(--k-timer) 0 0.28em, transparent 0.28em 0.56em);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-timer) 75%, transparent);
+}
+.el-lab .sh-track .is-undefined,
+.el-lab .sh-key .is-undefined {
+  background: radial-gradient(circle, var(--muted) 0 0.12em, transparent 0.14em) 0 50% / 0.55em 100% repeat-x;
+}
+/* what has not happened yet is only hinted at */
+.el-lab .sh-track .is-future {
+  right: 0;
+  top: 0;
+  height: 100%;
+  margin: 0;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  transition: left 0.35s ease;
+}
+.el-lab .sh-track .is-now {
+  top: -0.07em;
+  height: calc(100% + 0.14em);
+  width: 2px;
+  margin: 0 0 0 -1px;
+  background: #fff;
+  transition: left 0.35s ease;
+}
+.el-lab .sh-box.is-gone .is-now {
+  display: none;
+}
+.el-lab .sh-key {
+  display: flex;
+  align-items: center;
+}
+.el-lab .sh-key i {
+  display: inline-block;
+  width: 1.9em;
+  height: 0.62em;
+  margin: 0 0.4em 0 1.1em;
+}
+.el-lab .sh-key em {
+  margin-left: 1.6em;
+  font-style: normal;
+  color: var(--ink);
+}
+.el-lab .sh-none {
+  margin: 0.2em 0 0;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+
+/* ---------- before the first run ---------- */
+.el-lab .sh-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2em;
+  padding: 1em;
+}
+.el-lab .sh-empty p {
+  margin: 0;
+  max-width: 33em;
+  text-align: center;
+  color: var(--color-body);
+  text-wrap: balance;
+}
+.el-lab .sh-empty p b {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .sh-sketch {
+  display: grid;
+  gap: 0.7em 1.4em;
+  grid-template-columns: auto minmax(5em, 11em) auto;
+  padding: 1.1em 1.4em;
+  border: 1px dashed color-mix(in srgb, var(--k-fn) 70%, transparent);
+  border-radius: 0.9em;
+}
+.el-lab .sh-sketch > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.el-lab .sh-sketch code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+.el-lab .sh-sketch code span,
+.el-lab .sh-sketch small {
+  color: var(--muted);
+}
+.el-lab .sh-sketch small {
+  font-size: 0.85em;
+}
+
+@keyframes sh-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes sh-tag {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+@keyframes sh-drop {
+  from {
+    opacity: 0;
+    translate: 0 -0.7em;
+  }
+}
+@keyframes sh-unlock {
+  from {
+    color: var(--k-timer);
+    scale: 1.7;
+  }
+}
+@keyframes sh-shake {
+  25% {
+    translate: -0.2em 0;
+  }
+  75% {
+    translate: 0.2em 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .sh-box,
+  .el-lab .sh-row,
+  .el-lab .sh-lock,
+  .el-lab .sh-box > header em,
+  .el-lab .sh-track i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 1023px) {
+  .el-lab .sh-board {
+    flex: none;
+    min-height: 20em;
+  }
+  .el-lab .sh-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .sh-box > ul {
+    grid-template-columns: auto fit-content(7em) minmax(0, 1fr) 30cqw;
+  }
+  .el-lab .sh-kind {
+    padding-right: 0.5em;
+  }
+  .el-lab .sh-name {
+    padding-right: 0.8em;
+  }
+  .el-lab .sh-val {
+    padding-right: 0.6em;
+  }
+  .el-lab .sh-sketch {
+    grid-template-columns: auto minmax(3em, 1fr);
+    gap: 0.2em 1em;
+  }
+  .el-lab .sh-sketch small {
+    grid-column: 1 / -1;
+    margin-bottom: 0.6em;
+  }
+}

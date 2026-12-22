@@ -1,0 +1,336 @@
+/* "The this keyword" lab. Top: the call, cut around the part that decides `this`.
+   Below: the rules in priority order on the left, one arrow from the matching rule to the object on the right. */
+.el-lab .tl-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---------- the call ---------- */
+.el-lab .tl-call {
+  flex: none;
+}
+.el-lab .tl-callbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1.2em;
+  align-items: center;
+  min-height: 7.4em;
+}
+.el-lab .tl-expr {
+  margin: 0 0 1em;
+  padding-left: 0.3em;
+  font-family: var(--mono);
+  font-size: 1.45em;
+  line-height: 1.4;
+  white-space: pre;
+  overflow-x: clip;
+  color: #fff;
+}
+.el-lab .tl-hot {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.12em;
+  color: var(--c);
+  font-weight: 600;
+  border-bottom: 0.14em solid var(--c);
+}
+/* nothing before the dot: an empty place where an object could have been */
+.el-lab .tl-hot.is-slot {
+  width: 2.2em;
+  margin-right: 0.25em;
+  border: 0.1em dashed var(--c);
+  border-radius: 0.25em;
+}
+.el-lab .tl-hot small {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 0.5em);
+  font-family: var(--font-sans);
+  font-size: 0.58em;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--c);
+}
+.el-lab .tl-idle {
+  margin: 0;
+  max-width: 26em;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.el-lab .tl-stack {
+  list-style: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  margin: 0;
+  padding: 0.4em;
+  border: 1px dashed var(--line);
+  border-radius: 0.7em;
+  background: var(--sunk);
+  font-size: 0.82em;
+}
+.el-lab .tl-stack li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  min-width: 0;
+  padding: 0.2em 0.6em;
+  border-left: 0.25em solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 0.4em;
+  color: var(--muted);
+}
+.el-lab .tl-stack li.is-top {
+  border-left-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--ink);
+}
+.el-lab .tl-stack b,
+.el-lab .tl-stack span {
+  min-width: 0;
+  font-family: var(--mono);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .tl-stack span {
+  flex: 0 0 auto;
+  max-width: 70%;
+}
+.el-lab .tl-stack em {
+  font-style: normal;
+  color: #fff;
+}
+.el-lab .tl-stack .tl-more {
+  border-left-color: transparent;
+}
+
+/* ---------- rules → object ---------- */
+.el-lab .tl-decide {
+  flex: 1;
+  overflow: auto;
+}
+.el-lab .tl-cols {
+  position: relative;
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 5em;
+}
+.el-lab .tl-cols h3 {
+  margin-bottom: 0.7em;
+}
+.el-lab .tl-rules ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.el-lab .tl-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+  padding: 0.55em 0.8em;
+  border: 1px solid var(--line);
+  border-radius: 0.8em;
+  background: var(--sunk);
+  transition:
+    opacity 0.25s,
+    border-color 0.25s,
+    background-color 0.25s;
+}
+.el-lab .tl-rule.is-arrow {
+  margin-top: 0.9em;
+}
+.el-lab .tl-rule i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  font-size: 0.85em;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--c);
+}
+.el-lab .tl-rule div {
+  min-width: 0;
+}
+.el-lab .tl-rule code {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: #fff;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .tl-rule div span {
+  display: block;
+  font-size: 0.8em;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.el-lab .tl-rule.is-on {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+}
+.el-lab .tl-rule.is-on i {
+  background: var(--c);
+  color: #000;
+}
+.el-lab .tl-rule.is-on div span {
+  color: var(--ink);
+}
+.el-lab .tl-rule.is-no {
+  opacity: 0.6;
+}
+.el-lab .tl-rule.is-no i {
+  border-color: transparent;
+  color: var(--muted);
+}
+.el-lab .tl-rule.is-skipped {
+  opacity: 0.45;
+}
+
+.el-lab .tl-targets {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.el-lab .tl-objects {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  padding-bottom: 1.2em;
+}
+.el-lab .tl-fallbacks {
+  margin-top: auto;
+  display: grid;
+  gap: 0.9em;
+}
+.el-lab .tl-fallback {
+  --c: var(--k-global);
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  min-width: 0;
+  padding: 0.45em 0.7em;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-radius: 0.8em;
+  color: var(--muted);
+}
+.el-lab .tl-fallback.is-nothing {
+  border-style: dashed;
+}
+.el-lab .tl-fallback b,
+.el-lab .tl-fallback > span:not(.tl-flag) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .tl-fallback b {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.el-lab .tl-fallback > span:not(.tl-flag) {
+  font-size: 0.76em;
+}
+
+.el-lab .tl-decide .tl-on {
+  border-color: #fff;
+}
+.el-lab .tl-flag {
+  position: absolute;
+  top: -0.85em;
+  left: calc(50% - 1.8em);
+  padding: 0 0.6em;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* on a call the rules are checked one after the other */
+  .el-lab .tl-rule.is-fresh.is-no,
+  .el-lab .tl-rule.is-fresh.is-on {
+    animation: tl-check 0.3s ease calc(var(--i) * 0.12s) backwards;
+  }
+  .el-lab .tl-expr {
+    animation: tl-in 0.3s ease backwards;
+  }
+}
+@keyframes tl-check {
+  from {
+    opacity: 0.25;
+    box-shadow: none;
+    background: var(--sunk);
+  }
+}
+@keyframes tl-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .tl-rule {
+    transition: none;
+  }
+}
+
+/* phones: everything stacks; the lit rule and the `this` flag do the arrow's job */
+@media (max-width: 640px) {
+  .el-lab .tl-callbody,
+  .el-lab .tl-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1em;
+  }
+  .el-lab .tl-callbody {
+    min-height: 0;
+  }
+  .el-lab .tl-expr {
+    font-size: 1.2em;
+    margin-bottom: 1.6em;
+  }
+  .el-lab .tl-hot small {
+    font-size: 0.72em;
+  }
+  .el-lab .tl-decide {
+    flex: none;
+    overflow: visible;
+  }
+  .el-lab .tl-decide .sv-links,
+  .el-lab .tl-rule:not(.is-on) div span {
+    display: none;
+  }
+  .el-lab .tl-rules ol {
+    gap: 0.4em;
+  }
+  .el-lab .tl-rule {
+    padding: 0.35em 0.7em;
+  }
+  .el-lab .tl-rule.is-arrow {
+    margin-top: 0;
+  }
+}

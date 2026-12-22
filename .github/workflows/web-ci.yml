@@ -1,0 +1,39 @@
+name: web-ci
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/web-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/web-ci.yml'
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The tests load .ts files directly, which needs Node >= 22.18.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      # Only kube-canvas dependencies have install scripts; the web app needs none.
+      - run: npm ci --ignore-scripts
+
+      # next-env.d.ts and the route types are git-ignored, so generate them before typechecking.
+      - run: npx next typegen
+        working-directory: apps/web
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

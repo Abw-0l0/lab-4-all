@@ -16,18 +16,21 @@ apps/
     modules/
       registry.ts           the one list of modules
       types.ts              Module / Lab shape
-      javascript/           module: index.ts + one folder per lab
-      kubernetes/           module: index.ts + one folder per lab
+      javascript/           module: index.ts, labs.ts + one folder per lab
+        runtime.js          the simulated JavaScript runtime every JavaScript lab uses
+        step-lab/           shared shell (editor, playback, console) and scope/object cards
+      kubernetes/           module: index.ts, labs.ts + one folder per lab, each with its own sim.ts
+        ui.tsx              shared frame and terminal
     tests/
 packages/
   kube-canvas/              the real kube-canvas tool (run locally against a live cluster)
     server/                 Fastify + Kubernetes client + terminal (npm: kube-canvas)
     web/                    Angular UI served by the server
     design/  examples/
-.github/workflows/          kube-canvas CI and release
+.github/workflows/          web CI, kube-canvas CI and release
 ```
 
-The hosted site never needs a cluster. The Kubernetes module's lab runs a simulated cluster in the browser; `packages/kube-canvas` is the real tool it points users to.
+The hosted site never needs a cluster. The Kubernetes labs run a simulated cluster in the browser; `packages/kube-canvas` is the real tool it points users to.
 
 ## Run it
 
@@ -35,7 +38,7 @@ The hosted site never needs a cluster. The Kubernetes module's lab runs a simula
 npm install
 npm run dev          # http://localhost:3000
 npm run build && npm start
-npm test             # web: event-loop runtime + Kubernetes simulator
+npm test             # web: JavaScript runtime (compared with real Node), lab examples, Kubernetes simulators
 npm run typecheck
 ```
 
@@ -54,20 +57,21 @@ See [packages/kube-canvas/README.md](packages/kube-canvas/README.md).
 ## Add a lab to a module
 
 1. Create `apps/web/modules/<module>/<lab-slug>/` with a client component (default export).
-2. In `apps/web/modules/<module>/index.ts`, add `{ slug, title, blurb, status: "live", component }` to `labs`. Planned labs use `status: "soon"` and no component.
+2. Add one line for it to `apps/web/modules/<module>/labs.ts`. That file loads each lab only on its own page.
+3. In `apps/web/modules/<module>/index.ts`, import it from `./labs` and add `{ slug, title, blurb, status: "live", component }` to `labs`. Planned labs use `status: "soon"` and no component.
 
 The lab is then served at `/<module>/<lab-slug>` and listed on the module page. Put lab-only logic (simulators, presets, tests helpers) in the same folder.
 
 ## Add a module
 
-1. Create `apps/web/modules/<slug>/index.ts` exporting a `Module` (title, tagline, brief, how-to steps, optional callout, labs).
+1. Create `apps/web/modules/<slug>/index.ts` exporting a `Module` (title, tagline, brief, how-to steps, optional callout, labs), and `labs.ts` next to it (copy the pattern from another module).
 2. Add it to `modules` in `apps/web/modules/registry.ts`.
 
 The landing page, header nav and routes pick it up from the registry.
 
 ## Remove a module or lab
 
-Delete its folder and its line in the registry or module `labs` list. Nothing else references it.
+Module: delete its folder and its line in the registry. Lab: delete its folder, its line in `labs.ts` and its entry in the module's `labs` list. JavaScript labs are also listed in `apps/web/tests/js-presets.test.mjs`.
 
 ## Edit shared things
 
@@ -81,5 +85,6 @@ Delete its folder and its line in the registry or module `labs` list. Nothing el
 
 - Fonts are self-hosted through `@fontsource`; GSAP and Acorn come from npm. Nothing loads from a CDN.
 - Motion respects the visitor's "reduce motion" setting.
-- Event Loop Lab: Acorn parses the code, `modules/javascript/event-loop/runtime.js` interprets it with a simulated `setTimeout`, Promises, async/await and fetch, and `controller.ts` replays the recorded steps with GSAP. Not supported yet: setInterval, classes, generators, DOM events.
+- JavaScript labs: Acorn parses the code and `modules/javascript/runtime.js` interprets it with a simulated `setTimeout`, Promises, async/await and fetch, recording every step. With `{ detail: true }` it also records scopes, objects, promises, paused functions and modules (types in `runtime.d.ts`). Not supported yet: setInterval, async generators, top-level await, DOM events.
+- The event loop lab replays the steps with GSAP in `controller.ts`. The other JavaScript labs render inside `step-lab/StepLab.tsx`: a lab supplies its examples (`presets.ts`), which steps to keep, and the picture.
 - Deploys to Vercel with the project root set to `apps/web`.

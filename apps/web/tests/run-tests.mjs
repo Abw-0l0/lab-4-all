@@ -1,5 +1,8 @@
-import * as acorn from 'acorn';
-import { simulate } from '../modules/javascript/event-loop/runtime.js';
+// Runs programs through the simulated JavaScript runtime and checks the console output against what a real engine prints.
+import assert from "node:assert/strict";
+import * as acorn from "acorn";
+import { simulate } from "../modules/javascript/runtime.js";
+
 const cases = {
 basic: `console.log('A');
 setTimeout(() => console.log('B'), 0);
@@ -61,11 +64,34 @@ setTimeout(() => console.log('0ms'), 0);
 setTimeout(() => console.log('100ms'), 100);
 console.log('sync done');`
 };
-for (const [k, src] of Object.entries(cases)) {
-  const r = simulate(src, acorn);
-  if (r.error) { console.log(k, 'ERROR', r.error); continue; }
-  const last = r.steps[r.steps.length-1];
-  console.log(k, r.steps.length, 'steps ->', last.out.map(o=>o.text).join(' | '));
+
+// the exact console output, in order (arrays and objects are printed the way the lab prints them)
+const expected = {
+  basic: ["A", "D", "C", "B"],
+  puzzle: ["script start", "async start", "script end", "promise 1", "async end", "promise 2", "setTimeout"],
+  loops: ["var i = 3", "var i = 3", "var i = 3", "let j = 0", "let j = 1", "let j = 2"],
+  fetch: ["fetching...", "sync code keeps going", "timer 0ms", "got Ada Lovelace"],
+  nested: ["sync", "micro 1", "micro 2", "timeout 1", "timeout 3", "timeout 2"],
+  ctor: ["1", "2: executor runs right away", "3", "4: done"],
+  retpromise: ["a1", "b1", "b2", "b3", "a2 x", "b4"],
+  errors: ["Cannot read properties of null (reading 'x')", "[2, 4, 6] { a: 1 }", "caught boom", "Uncaught (in promise) Error: nobody"],
+  delays: ["sync done", "0ms", "100ms", "300ms"],
+};
+assert.deepEqual(Object.keys(cases), Object.keys(expected), "every case has an expected output");
+
+for (const [name, src] of Object.entries(cases)) {
+  const { steps, error } = simulate(src, acorn);
+  assert.equal(error, undefined, name);
+  const last = steps.at(-1);
+  assert.deepEqual(last.out.map((o) => o.text), expected[name], name);
+  for (const area of ["stack", "webapis", "micro", "macro"]) {
+    assert.deepEqual(last[area], [], `${name}: ${area} is empty at the end`);
+  }
 }
-const r = simulate(cases.basic, acorn);
-r.steps.forEach((s,i)=>console.log(i, 'L'+s.line, s.phase, '['+s.stack.map(f=>f.label).join(',')+']', 'W['+s.webapis.map(f=>f.label)+']','M['+s.micro.map(f=>f.label)+']','T['+s.macro.map(f=>f.label)+']', s.note));
+
+// a syntax error is reported, not thrown
+const bad = simulate("const = 1;", acorn);
+assert.match(bad.error, /^Syntax error: /);
+assert.equal(bad.steps, undefined);
+
+console.log("event-loop: ok");

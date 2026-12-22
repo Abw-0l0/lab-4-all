@@ -1,0 +1,480 @@
+/* Modules lab: one card per file, the entry on top and the files it needs below.
+   Exports are listed first (arrows arrive at the top edge), imports last (arrows leave from the bottom edge). */
+.el-lab .md-board {
+  --zc: var(--k-fn);
+  flex: 1;
+}
+
+/* ---------- load → link → run ---------- */
+.el-lab .md-phases {
+  flex: none;
+  list-style: none;
+  margin: 0 0 0.6em;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5em;
+}
+.el-lab .md-phases li {
+  --c: var(--k-net);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.4em 0.7em 0.4em 0.45em;
+  border-radius: 0.75em;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  color: var(--muted);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s;
+}
+.el-lab .md-phases li:nth-child(2) {
+  --c: var(--k-micro);
+}
+.el-lab .md-phases li:nth-child(3) {
+  --c: var(--k-fn);
+}
+.el-lab .md-phases i {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 0.8em;
+  border: 1px solid #333;
+}
+.el-lab .md-phases span {
+  min-width: 0;
+  font-size: 0.8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .md-phases b {
+  margin-right: 0.45em;
+  font-size: 1.12em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.el-lab .md-phases em {
+  font-style: normal;
+}
+.el-lab .md-phases .is-now {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, var(--surface));
+  color: var(--ink);
+}
+.el-lab .md-phases .is-now i {
+  background: var(--c);
+  border-color: var(--c);
+  color: #000;
+  font-weight: 700;
+}
+.el-lab .md-phases .is-past i {
+  border-color: color-mix(in srgb, var(--c) 60%, transparent);
+  color: var(--c);
+}
+.el-lab .md-phases .is-failed {
+  --c: var(--err);
+  border-color: var(--err);
+}
+.el-lab .md-phases .is-failed i {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+/* ---------- graph ---------- */
+.el-lab .md-graph {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.el-lab .md-rows {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 2.6em;
+  padding: 0.35em 0.3em;
+}
+.el-lab .md-rows.has-circle {
+  padding-right: 3em;
+}
+.el-lab .md-row {
+  --gap: 1.6em;
+  --stop: 1em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.6em var(--gap);
+}
+.el-lab .md-stop {
+  flex: 0 0 var(--stop);
+  align-self: stretch;
+}
+.el-lab .md-card {
+  --c: #6b6b6b;
+  z-index: 1;
+  /* --n cards and --s passing arrows share the row; too many files wrap onto a second line */
+  flex: 0 1 max(12em, min(21em, (100% - (var(--n) + var(--s) - 1) * var(--gap) - var(--s) * var(--stop)) / var(--n) - 1px));
+  container-type: inline-size;
+  min-width: 0;
+  padding: 0.5em 0.7em 0.55em;
+  border-radius: 0.9em;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, var(--surface));
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s,
+    background-color 0.3s,
+    opacity 0.3s;
+}
+.el-lab .md-card.is-absent {
+  opacity: 0;
+}
+.el-lab .md-card.is-requested,
+.el-lab .md-card.is-fetching {
+  --c: var(--k-net);
+  border-style: dashed;
+}
+.el-lab .md-card.is-requested {
+  opacity: 0.6;
+}
+.el-lab .md-card.is-linked,
+.el-lab .md-card.is-evaluating {
+  --c: var(--k-micro);
+}
+.el-lab .md-card.has-order {
+  --c: var(--k-fn);
+}
+.el-lab .md-card.is-failed {
+  --c: var(--err);
+}
+.el-lab .md-card.is-active {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent);
+}
+.el-lab .md-card > header {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.el-lab .md-card > header i {
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 0.85em;
+  font-weight: 700;
+  color: #000;
+  border: 1px dashed #444;
+}
+.el-lab .md-card.has-order > header i {
+  border: 0;
+  background: var(--c);
+}
+.el-lab .md-card > header b {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.95em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .md-card > header span {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.78em;
+  color: color-mix(in srgb, var(--c) 75%, #fff);
+  white-space: nowrap;
+}
+.el-lab .md-card ul {
+  list-style: none;
+  margin: 0.4em 0 0;
+  padding: 0.4em 0 0;
+  border-top: 1px solid var(--line);
+  transition: opacity 0.3s;
+}
+.el-lab .md-card ul.is-hidden {
+  opacity: 0;
+}
+.el-lab .md-card li {
+  display: flex;
+  align-items: center;
+  min-height: 1.85em;
+  gap: 0.6em;
+  min-width: 0;
+  margin: 0 -0.4em;
+  padding: 0.1em 0.4em;
+  border-radius: 0.4em;
+  font-family: var(--mono);
+  font-size: 0.82em;
+  line-height: 1.55;
+  color: var(--muted);
+  transition: background-color 0.3s;
+}
+.el-lab .md-word {
+  flex: none;
+  color: var(--muted);
+}
+.el-lab .md-name {
+  flex: 0 1 auto;
+  min-width: 2em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .md-from {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .md-value {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--k-native);
+}
+.el-lab .md-value > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .md-chain {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--k-micro);
+}
+.el-lab .md-card li.is-none .md-value {
+  color: var(--muted);
+}
+.el-lab .md-card li.is-wait .md-value {
+  color: var(--k-timer);
+}
+.el-lab .md-card li.is-missing .md-value,
+.el-lab .md-card li.is-missing .md-name {
+  color: var(--err);
+}
+.el-lab .md-card li.is-new {
+  background: color-mix(in srgb, var(--k-micro) 30%, transparent);
+}
+
+/* narrow cards: the state gets its own line, always there, so a card keeps its height */
+@container (max-width: 15em) {
+  .el-lab .md-card > header {
+    flex-wrap: wrap;
+    gap: 0.15em 0.4em;
+  }
+  .el-lab .md-card > header b {
+    flex: 1;
+  }
+  .el-lab .md-card > header span {
+    flex-basis: 100%;
+    min-height: 1.4em;
+  }
+  .el-lab .md-card li {
+    gap: 0.4em;
+  }
+}
+
+/* ---------- arrows ---------- */
+.el-lab .md-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.el-lab .md-arrows g {
+  --c: #5a5a5a;
+}
+.el-lab .md-arrows g.is-linked {
+  --c: color-mix(in srgb, var(--k-micro) 65%, #000);
+}
+.el-lab .md-arrows g.is-hot {
+  --c: var(--k-micro);
+}
+.el-lab .md-arrows g.is-needs.is-hot {
+  --c: var(--k-net);
+}
+.el-lab .md-arrows path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.el-lab .md-arrows .is-needs path:not(.md-head),
+.el-lab .md-arrows .is-dynamic path:not(.md-head) {
+  stroke-dasharray: 5 5;
+}
+.el-lab .md-arrows .is-hot path {
+  stroke-width: 2.4;
+}
+.el-lab .md-arrows .is-hot path.md-flow {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-dasharray: 3 21;
+  animation: md-flow 0.7s linear infinite;
+}
+.el-lab .md-arrows .is-hot path.md-flow.is-up {
+  animation-direction: reverse;
+}
+@keyframes md-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.el-lab .md-arrows text {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  fill: var(--color-body);
+  stroke: var(--surface);
+  stroke-width: 6;
+  paint-order: stroke;
+}
+
+/* ---------- before the first run ---------- */
+.el-lab .md-empty {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8em;
+  padding: 1em;
+}
+.el-lab .md-empty p {
+  margin: 0;
+  max-width: 34em;
+  color: var(--color-body);
+}
+.el-lab .md-empty p b {
+  display: block;
+  margin-bottom: 0.3em;
+  font-weight: 600;
+  color: #fff;
+}
+.el-lab .md-empty code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--color-accent);
+}
+.el-lab .md-sample {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+}
+.el-lab .md-text {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.8em 1.1em;
+  border-radius: 0.8em;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  font-family: var(--mono);
+  font-size: 0.85em;
+  line-height: 1.6;
+  white-space: pre;
+}
+.el-lab .md-text .is-file,
+.el-lab .md-text .is-file * {
+  color: var(--color-accent);
+  font-style: normal;
+}
+.el-lab .md-becomes {
+  color: var(--muted);
+}
+.el-lab .md-mini {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--k-micro);
+}
+.el-lab .md-mini span {
+  padding: 0.4em 1em;
+  border-radius: 0.7em;
+  border: 1px solid color-mix(in srgb, var(--k-micro) 50%, transparent);
+  background: color-mix(in srgb, var(--k-micro) 8%, var(--surface));
+  font-family: var(--mono);
+  font-size: 0.88em;
+  color: #fff;
+}
+.el-lab .md-mini svg {
+  width: 0.75em;
+  height: 2.1em;
+}
+
+@media (max-width: 1023px) {
+  .el-lab .md-board {
+    flex: none;
+  }
+  .el-lab .md-graph {
+    overflow: visible;
+  }
+  .el-lab .md-rows {
+    gap: 2.4em;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .md-phases em {
+    display: none;
+  }
+  .el-lab .md-phases span {
+    font-size: 0.9em;
+  }
+  .el-lab .md-row {
+    --gap: 0.6em;
+    --stop: 0.6em;
+  }
+  .el-lab .md-card {
+    padding: 0.5em;
+  }
+  .el-lab .md-rows.has-circle {
+    padding-right: 2em;
+  }
+  .el-lab .md-sample {
+    flex-direction: column;
+    gap: 0.7em;
+  }
+  .el-lab .md-becomes {
+    transform: rotate(90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .md-card,
+  .el-lab .md-card ul,
+  .el-lab .md-card li,
+  .el-lab .md-phases li {
+    transition: none;
+  }
+  .el-lab .md-arrows .is-hot path.md-flow {
+    animation: none;
+    display: none;
+  }
+}

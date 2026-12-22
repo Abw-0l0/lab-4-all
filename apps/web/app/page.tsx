@@ -1,6 +1,16 @@
+import type { Metadata } from "next";
 import Rows from "@/components/Rows";
 import SiteHeader from "@/components/SiteHeader";
+import { pageMetadata, siteDescription, siteName } from "@/lib/site";
 import { liveLabCount, modules } from "@/modules/registry";
+import type { Module } from "@/modules/types";
+
+export const metadata: Metadata = pageMetadata("/", siteName, siteDescription);
+
+const labCount = (m: Module) => {
+  const live = liveLabCount(m);
+  return live === m.labs.length ? `${live} labs` : `${live} of ${m.labs.length} live`;
+};
 
 export default function Home() {
   const items = modules.map((m) => ({
@@ -8,7 +18,7 @@ export default function Home() {
     title: m.title,
     blurb: m.tagline,
     href: `/${m.slug}`,
-    meta: `${liveLabCount(m)} live · ${m.labs.length} planned`,
+    meta: labCount(m),
   }));
 
   return (

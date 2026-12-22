@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { pageMetadata } from "@/lib/site";
 import { getLab, modules } from "@/modules/registry";
 
 type Props = { params: Promise<{ module: string; lab: string }> };
@@ -13,7 +14,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { module, lab } = await params;
   const found = getLab(module, lab);
-  return found ? { title: found.lab.title, description: found.lab.blurb } : {};
+  return found ? pageMetadata(`/${found.module.slug}/${found.lab.slug}`, found.lab.title, found.lab.blurb) : {};
 }
 
 export default async function LabPage({ params }: Props) {

@@ -46,14 +46,14 @@
     "vitest": "^4.1.0"
   },
   "author": "Abdul Basit Iqbal",
-  "homepage": "https://github.com/Abw-0l0/kube-canvas#readme",
+  "homepage": "https://github.com/Abw-0l0/lab-4-all/tree/main/packages/kube-canvas#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Abw-0l0/kube-canvas.git",
-    "directory": "packages/server"
+    "url": "git+https://github.com/Abw-0l0/lab-4-all.git",
+    "directory": "packages/kube-canvas/server"
   },
   "bugs": {
-    "url": "https://github.com/Abw-0l0/kube-canvas/issues"
+    "url": "https://github.com/Abw-0l0/lab-4-all/issues"
   },
   "optionalDependencies": {
     "@homebridge/node-pty-prebuilt-multiarch": "^0.14.1",

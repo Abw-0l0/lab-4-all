@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Rows from "@/components/Rows";
 import SiteHeader from "@/components/SiteHeader";
+import { pageMetadata } from "@/lib/site";
 import { getModule, modules } from "@/modules/registry";
 
 type Props = { params: Promise<{ module: string }> };
@@ -14,7 +15,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const m = getModule((await params).module);
-  return m ? { title: m.title, description: m.tagline } : {};
+  return m ? pageMetadata(`/${m.slug}`, m.title, m.tagline) : {};
 }
 
 export default async function ModulePage({ params }: Props) {

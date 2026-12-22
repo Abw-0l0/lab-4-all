@@ -1,7 +1,7 @@
 /**
  * The wire contract between server and browser.
  *
- * `packages/web` imports this file through a tsconfig path alias, so the two
+ * `packages/kube-canvas/web` imports this file through a tsconfig path alias, so the two
  * packages stay in lockstep without a third workspace. It is all types plus one
  * string constant and has no imports of its own, so it compiles cleanly under
  * both the server's nodenext resolution and the browser bundler.

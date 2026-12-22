@@ -1,0 +1,409 @@
+/* "Prototypes & inheritance" lab. Chains grow upwards: null at the top, your objects at the bottom,
+   and a lookup climbs the arrows card by card. --i is the position of a card in the current search. */
+.el-lab .pt-board {
+  --hop: 0.3s;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ---------- the lookup, as one line ---------- */
+.el-lab .pt-look {
+  flex: none;
+}
+.el-lab .pt-idle {
+  margin: 0;
+  min-height: 4em;
+  display: flex;
+  align-items: center;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.el-lab .pt-lookbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 0.4em;
+  min-height: 3.6em;
+  transition: opacity 0.25s;
+}
+.el-lab .pt-look.is-old .pt-lookbody {
+  opacity: 0.55;
+}
+.el-lab .pt-expr {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 1.2em;
+  line-height: 1.35;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+.el-lab .pt-expr b {
+  font-weight: 600;
+  color: var(--k-fn);
+}
+.el-lab .pt-expr span {
+  color: var(--muted);
+}
+.el-lab .pt-expr em {
+  font-style: normal;
+  color: var(--k-native);
+}
+.el-lab .pt-crumbs {
+  flex: 0 1 auto;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 1.7em;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.82em;
+}
+.el-lab .pt-crumbs li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.15em 0.6em;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.el-lab .pt-crumbs li + li::before {
+  content: "→";
+  position: absolute;
+  right: calc(100% + 0.5em);
+  color: var(--muted);
+}
+.el-lab .pt-crumbs span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .pt-crumbs i {
+  font-style: normal;
+  color: var(--muted);
+}
+.el-lab .pt-crumbs .is-hit {
+  border-color: var(--k-net);
+  background: color-mix(in srgb, var(--k-net) 14%, transparent);
+}
+.el-lab .pt-crumbs .is-hit i {
+  color: var(--k-net);
+}
+.el-lab .pt-crumbs .is-end {
+  border: 1px dashed var(--k-async);
+  color: var(--k-async);
+}
+/* ---------- the chains ---------- */
+.el-lab .pt-chains {
+  flex: 1;
+}
+.el-lab .pt-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 0.6em;
+}
+.el-lab .pt-scroll:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.el-lab .pt-grid {
+  position: relative;
+  display: grid;
+  width: min-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 0.2em 0.4em 0.9em;
+  grid-template-columns: repeat(var(--cols), minmax(11em, 15em));
+  gap: 2.1em 1.4em;
+  justify-content: center;
+  align-content: safe center;
+  align-items: end;
+}
+/* one or two chains leave room to show who owns each prototype object, on its left */
+.el-lab .pt-grid.has-chips {
+  grid-template-columns: repeat(var(--cols), 14.4em);
+  column-gap: 7em;
+}
+.el-lab .pt-grid.is-pair {
+  padding-left: 7em;
+}
+.el-lab .pt-cell {
+  position: relative;
+  justify-self: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 15em;
+  text-align: center;
+  container-type: inline-size;
+}
+.el-lab .pt-cell .sv-card {
+  text-align: left;
+}
+.el-lab .pt-cell .sv-card > header {
+  gap: 0.5em;
+}
+.el-lab .pt-null {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.15em 0.9em;
+  border: 1px dashed #4a4a4a;
+  border-radius: 999px;
+  background: var(--sunk);
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.el-lab .pt-null.is-reached {
+  border-color: var(--k-async);
+  color: #fff;
+}
+.el-lab .pt-null small {
+  font-size: 1em;
+  color: var(--k-async);
+}
+
+.el-lab .sv-card.is-proto {
+  --c: var(--k-async) !important;
+}
+.el-lab .sv-card.is-builtin {
+  --c: var(--k-global) !important;
+}
+.el-lab .sv-card.is-builtin .sv-empty {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .sv-card.is-miss,
+.el-lab .sv-card.is-start {
+  border-color: var(--k-fn);
+}
+.el-lab .sv-card.is-hit {
+  border-color: var(--k-net);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-net) 28%, transparent);
+}
+.el-lab .sv-card.is-hit .sv-row.is-hot {
+  background: color-mix(in srgb, var(--k-net) 26%, transparent);
+}
+/* the same name exists further up, but an own property hides it */
+.el-lab .pt-behind-1 li:nth-child(1),
+.el-lab .pt-behind-2 li:nth-child(2),
+.el-lab .pt-behind-3 li:nth-child(3),
+.el-lab .pt-behind-4 li:nth-child(4),
+.el-lab .pt-behind-5 li:nth-child(5) {
+  outline: 1px dashed #6a6a6a;
+  opacity: 0.7;
+}
+.el-lab .pt-behind-1 li:nth-child(1) .sv-name::after,
+.el-lab .pt-behind-2 li:nth-child(2) .sv-name::after,
+.el-lab .pt-behind-3 li:nth-child(3) .sv-name::after,
+.el-lab .pt-behind-4 li:nth-child(4) .sv-name::after,
+.el-lab .pt-behind-5 li:nth-child(5) .sv-name::after {
+  content: " shadowed";
+  font-family: var(--font-sans);
+  font-style: italic;
+  color: var(--muted);
+}
+.el-lab .sv-card.is-wanted {
+  border-style: dashed;
+  border-color: #fff;
+}
+.el-lab .pt-verdict {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--muted);
+}
+.el-lab .sv-card > header .pt-verdict span {
+  font-size: 1em;
+  color: inherit;
+}
+/* narrow cards keep the whole name and drop the word next to the mark */
+@container (max-width: 13.9em) {
+  .el-lab .sv-card > header .pt-verdict span {
+    display: none;
+  }
+}
+.el-lab .is-hit .pt-verdict {
+  color: var(--k-net);
+}
+.el-lab .sv-card > header .pt-if-chip,
+.el-lab .sv-card > header .pt-if-nochip {
+  font-size: 1em;
+}
+.el-lab .has-chips .pt-if-nochip,
+.el-lab .pt-grid:not(.has-chips) .pt-if-chip {
+  display: none;
+}
+
+/* the constructor, tied to its prototype object by a dashed line */
+.el-lab .pt-maker {
+  position: absolute;
+  right: calc(100% + 1.4em);
+  bottom: 0.7em;
+  max-width: 5.5em;
+  padding: 0.3em 0.65em;
+  border: 1px solid color-mix(in srgb, var(--k-async) 45%, transparent);
+  border-radius: 0.6em;
+  background: var(--surface);
+  text-align: left;
+  line-height: 1.25;
+}
+.el-lab .pt-maker b,
+.el-lab .pt-maker small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .pt-maker b {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #fff;
+}
+.el-lab .pt-maker small {
+  font-size: 0.7em;
+  color: var(--k-async);
+}
+
+.el-lab .pt-seeker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  max-width: 12em;
+  padding: 0 0.7em;
+  border-radius: 999px;
+  background: var(--k-fn);
+  color: #000;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.el-lab .pt-seeker.is-hit {
+  background: var(--k-net);
+}
+.el-lab .pt-seeker.is-miss {
+  display: none;
+}
+.el-lab .pt-this {
+  position: absolute;
+  left: 0.9em;
+  bottom: -1.1em;
+  padding: 0 0.6em;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-family: var(--mono);
+  font-size: 0.76em;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+/* ---------- before the first run ---------- */
+.el-lab .pt-preview {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.6em;
+}
+.el-lab .pt-ghost {
+  max-width: 23em;
+  padding: 0.6em 1em;
+  border: 1px solid var(--line);
+  border-radius: 0.8em;
+  background: var(--sunk);
+  font-size: 0.9em;
+  text-align: center;
+  color: var(--muted);
+}
+.el-lab .pt-ghost.is-yours {
+  border: 1px dashed color-mix(in srgb, var(--k-timer) 60%, transparent);
+}
+
+/* ---------- the climb: every card waits for its turn ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .el-lab .pt-cell .is-hit,
+  .el-lab .pt-cell .is-miss {
+    animation: pt-turn 0.2s ease calc(var(--i) * var(--hop)) backwards;
+  }
+  .el-lab .pt-verdict,
+  .el-lab .pt-null.is-reached small {
+    animation: pt-show 0.2s ease calc(var(--i) * var(--hop)) backwards;
+  }
+  .el-lab .pt-look:not(.is-old) .pt-crumbs li {
+    animation: pt-show 0.2s ease calc(var(--i) * var(--hop)) backwards;
+  }
+  .el-lab .pt-seeker.is-hit {
+    animation: pt-hit 0.15s ease calc(var(--i) * var(--hop)) backwards;
+  }
+}
+@keyframes pt-turn {
+  from {
+    border-color: #333;
+    box-shadow: none;
+  }
+}
+@keyframes pt-show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pt-hit {
+  from {
+    background: var(--k-fn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .pt-lookbody {
+    transition: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .el-lab .pt-scroll {
+    overflow-y: hidden;
+    overflow-x: auto;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .pt-crumbs {
+    flex-wrap: wrap;
+    row-gap: 0.4em;
+  }
+  /* no room for the constructors here: the card says whose prototype it is */
+  .el-lab .pt-grid,
+  .el-lab .pt-grid.has-chips {
+    grid-template-columns: repeat(var(--cols), minmax(10.5em, 14.6em));
+    column-gap: 1em;
+    padding-left: 0.4em;
+  }
+  .el-lab .pt-grid .sv-links path[stroke-dasharray],
+  .el-lab .pt-maker,
+  .el-lab .has-chips .pt-if-chip {
+    display: none;
+  }
+  .el-lab .has-chips .pt-if-nochip {
+    display: inline;
+  }
+}

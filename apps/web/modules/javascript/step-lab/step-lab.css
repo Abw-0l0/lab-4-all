@@ -1,0 +1,188 @@
+/* Shell for the JavaScript step labs. Everything visual comes from .el-lab in app/globals.css
+   (zones, cards, console, code view, --k-* colours, em-based sizes); this file only lays out
+   code + console on the left and the lab's own picture on the right. */
+.el-lab.sl .lab-main {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+}
+/* 48 characters fit beside the picture without a scrollbar, enough for every example */
+@media (min-width: 1024px) {
+  .el-lab.sl #codeview,
+  .el-lab.sl #editor {
+    font-size: 0.92em;
+  }
+  .el-lab.sl .ln {
+    padding-right: 0.4em;
+  }
+}
+.el-lab.sl .sl-left .z-code {
+  flex: 1 1 0;
+}
+.el-lab.sl .sl-left .z-console {
+  flex: 0 0 9.5em;
+}
+.el-lab.sl .sl-board {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.el-lab.sl #note code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: var(--color-accent);
+}
+
+/* below 1024px the code, picture and console stack, and only this area scrolls */
+@media (max-width: 1023px) {
+  .el-lab.sl .lab-main {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .el-lab.sl .z-code {
+    order: 1;
+    flex: none;
+    height: 34dvh;
+    min-height: 11em;
+  }
+  .el-lab.sl .sl-board {
+    order: 2;
+    flex: none;
+  }
+  .el-lab.sl .z-console {
+    order: 3;
+    flex: none;
+    height: 9em;
+  }
+}
+
+/* ---------- scope and object cards (views.tsx) ---------- */
+.el-lab .sv-card {
+  --c: var(--k-fn);
+  position: relative;
+  min-width: 0;
+  padding: 0.5em 0.7em 0.55em;
+  border-radius: 0.8em;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 7%, var(--surface));
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    opacity 0.25s;
+}
+.el-lab .sv-card.is-hot {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent);
+}
+.el-lab .sv-card.is-gone {
+  border-style: dashed;
+  opacity: 0.45;
+}
+.el-lab .sv-card > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  min-width: 0;
+}
+.el-lab .sv-card > header b {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.88em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .sv-card > header span {
+  flex: none;
+  font-size: 0.74em;
+  color: var(--c);
+  white-space: nowrap;
+}
+.el-lab .sv-card ul {
+  list-style: none;
+  margin: 0.35em 0 0;
+  padding: 0;
+}
+.el-lab .sv-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  min-width: 0;
+  padding: 0.12em 0.4em;
+  margin: 0 -0.4em;
+  border-radius: 0.4em;
+  font-family: var(--mono);
+  font-size: 0.82em;
+  line-height: 1.5;
+  transition: background-color 0.25s;
+}
+.el-lab .sv-kind {
+  flex: none;
+  color: var(--muted);
+}
+.el-lab .sv-name {
+  flex: none;
+  color: var(--ink);
+}
+.el-lab .sv-value {
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--k-native);
+}
+.el-lab .sv-value.is-ref {
+  color: var(--k-timer);
+}
+.el-lab .sv-value.is-muted {
+  color: var(--muted);
+  font-style: italic;
+}
+.el-lab .sv-row.is-changed {
+  background: var(--hl);
+}
+.el-lab .sv-row.is-hot {
+  background: color-mix(in srgb, var(--c) 28%, transparent);
+}
+.el-lab .sv-row.is-hot .sv-name {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .sv-row.is-dropped {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.el-lab .sv-row.is-dropped .sv-value {
+  text-decoration: none;
+}
+.el-lab .sv-empty {
+  margin: 0.3em 0 0;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.el-lab .sv-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.el-lab .sv-links path {
+  fill: none;
+  stroke-width: 1.5;
+}
+.el-lab .sv-links path.is-hot {
+  stroke-width: 2.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .sv-card,
+  .el-lab .sv-row {
+    transition: none;
+  }
+}

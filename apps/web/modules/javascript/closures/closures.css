@@ -1,0 +1,272 @@
+/* Closures lab: a tree of scopes (cards) and function values (amber pills); every arrow points outward. */
+.el-lab .cl-board {
+  flex: 1;
+}
+.el-lab .cl-key svg {
+  display: inline-block;
+  width: 2em;
+  height: 0.65em;
+  margin: 0 0.35em 0 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.el-lab .cl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  margin: -0.5em -0.4em 0;
+  padding: 0.7em 0.4em 0.4em;
+  scrollbar-width: thin;
+  scrollbar-color: #333 transparent;
+}
+.el-lab .cl-tree {
+  position: relative;
+  min-height: 100%;
+}
+.el-lab .cl-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.6em;
+  flex: 1 1 9em;
+  min-width: min(8em, 100%);
+}
+.el-lab .cl-kids {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2.6em 1em;
+  width: 100%;
+}
+
+/* ---------- scopes ---------- */
+.el-lab .cl-scope {
+  width: 100%;
+  max-width: 21em;
+}
+.el-lab .cl-scope.cl-global {
+  max-width: none;
+}
+.el-lab .cl-global ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr));
+  gap: 0 2.2em;
+}
+.el-lab .cl-scope > header {
+  flex-wrap: wrap;
+  gap: 0 0.8em;
+}
+.el-lab .cl-scope .sv-name {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .cl-scope .sv-value {
+  flex: 0 99999 auto; /* a long value gives way before the name does */
+  min-width: 5ch;
+  text-align: right;
+}
+/* running: a dot next to the badge. kept: the border turns into the colour of the functions that hold it */
+.el-lab .cl-running:not(.cl-global) > header span::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--c);
+}
+.el-lab .cl-kept {
+  border: 1px solid color-mix(in srgb, var(--k-timer) 65%, transparent);
+}
+.el-lab .cl-kept > header span {
+  color: var(--k-timer);
+}
+
+/* what the search found on its way out */
+.el-lab .cl-tag {
+  position: absolute;
+  top: 0;
+  right: 0.9em;
+  transform: translateY(-66%);
+  max-width: calc(100% - 1.8em);
+  padding: 0.12em 0.7em;
+  border-radius: 99px;
+  border: 1px solid #3a3a3a;
+  background: #141414;
+  color: var(--ink);
+  font-size: 0.76em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: cl-tag 0.25s ease-out both;
+}
+.el-lab .cl-tag.is-found {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+}
+@keyframes cl-tag {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+
+/* ---------- functions ---------- */
+.el-lab .cl-fn {
+  position: relative;
+  max-width: 100%;
+  padding: 0.4em 1.1em 0.45em;
+  border-radius: 99em;
+  border: 1px solid color-mix(in srgb, var(--k-timer) 50%, transparent);
+  background: color-mix(in srgb, var(--k-timer) 11%, var(--surface));
+  text-align: center;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    opacity 0.25s;
+}
+.el-lab .cl-fn.is-hot {
+  border-color: var(--k-timer);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-timer) 25%, transparent);
+}
+.el-lab .cl-fn.is-gone {
+  border-style: dashed;
+  opacity: 0.45;
+}
+.el-lab .cl-fn b,
+.el-lab .cl-fn > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .cl-fn b {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+}
+.el-lab .cl-fn b i {
+  color: var(--k-timer);
+}
+.el-lab .cl-fn > span {
+  font-size: 0.74em;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.el-lab .cl-fn code {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.el-lab .cl-more {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: 0.78em;
+  color: var(--muted);
+}
+.el-lab .cl-more span {
+  position: relative;
+  padding: 0.1em 0.8em;
+  border-radius: 99px;
+  background: var(--surface);
+}
+
+/* the arrows a search travels along flow outward */
+.el-lab .cl-tree .sv-links path.is-hot {
+  stroke-dasharray: 7 5;
+  animation: cl-flow 0.7s linear infinite;
+}
+@keyframes cl-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+/* ---------- before the first run ---------- */
+.el-lab .cl-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8em;
+  padding: 1em;
+  text-align: center;
+}
+.el-lab .cl-empty p {
+  margin: 0;
+  max-width: 32em;
+  color: var(--color-body);
+  text-wrap: balance;
+}
+.el-lab .cl-empty p b {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .cl-sketch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 0.92em;
+}
+.el-lab .cl-sketch svg {
+  height: 2.4em;
+  fill: none;
+  stroke: var(--k-timer);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.el-lab .cl-sketch span {
+  padding: 0.7em 1.4em;
+  border: 1px dashed color-mix(in srgb, var(--k-fn) 70%, transparent);
+  border-radius: 0.8em;
+}
+.el-lab .cl-sketch .s-fn {
+  border-color: color-mix(in srgb, var(--k-timer) 70%, transparent);
+  border-radius: 99em;
+  padding: 0.5em 1.4em;
+}
+.el-lab .cl-sketch i {
+  color: var(--k-timer);
+  font-family: var(--mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .cl-tag,
+  .el-lab .cl-tree .sv-links path.is-hot {
+    animation: none;
+  }
+  .el-lab .cl-fn {
+    transition: none;
+  }
+}
+@media (max-width: 1023px) {
+  .el-lab .cl-board {
+    flex: none;
+    min-height: 22em;
+  }
+  .el-lab .cl-scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .cl-node {
+    min-width: min(6.6em, 100%);
+  }
+  .el-lab .cl-kids {
+    column-gap: 0.6em;
+  }
+}

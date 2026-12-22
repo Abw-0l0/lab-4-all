@@ -1,7 +1,7 @@
 import * as acorn from "acorn";
 import { gsap } from "gsap";
 import { PRESETS } from "./presets";
-import { simulate, type Card, type Phase, type Step } from "./runtime";
+import { simulate, type Card, type Phase, type Step } from "../runtime";
 
 type Zone = "stack" | "webapis" | "micro" | "macro";
 const ZONES: Zone[] = ["stack", "webapis", "micro", "macro"];

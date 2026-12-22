@@ -3,8 +3,14 @@
 Watch your Kubernetes cluster live in the browser, with an integrated terminal.
 
 ```sh
-npx kube-canvas --namespace default
+git clone https://github.com/Abw-0l0/lab-4-all && cd lab-4-all
+npm install
+npm run kube:build
+npm run kube:start -- --namespace default
 ```
+
+Once it is published to npm, `npx kube-canvas --namespace default` will do the
+same without a checkout.
 
 kube-canvas opens a graph of what is actually running — everything
 `kubectl get all` returns, plus the control plane that runs it. Deployments
@@ -21,38 +27,41 @@ Built from the interface specification in [design/](design/).
 
 ## Quickstart against kind
 
-Once it is published, there is nothing to clone:
+kube-canvas lives in the lab-4-all monorepo. Every command in this README runs
+from the monorepo root:
 
 ```sh
 kind create cluster --name demo
+git clone https://github.com/Abw-0l0/lab-4-all && cd lab-4-all
+npm install
+npm run kube:build     # builds the server and the UI it serves
+npm run kube:start -- --namespace default
+```
+
+Once it is published, there is nothing to clone:
+
+```sh
 npx kube-canvas --namespace default
 ```
 
-From a checkout instead:
-
-```sh
-git clone https://github.com/Abw-0l0/kube-canvas && cd kube-canvas
-npm install
-npm run build          # builds the server and the UI it serves
-npm start -- --namespace default
-```
-
-`npm run build` has to build both workspaces: the browser UI lives in
-`packages/web`, and its output is copied into `packages/server/dist/public`,
-which the server serves. Build only the server and you get a CLI that answers
-every page with *"the web UI is not built"*.
+`npm run kube:build` has to build both workspaces: the browser UI lives in
+`packages/kube-canvas/web`, and its output is copied into
+`packages/kube-canvas/server/dist/public`, which the server serves. Build only
+the server and you get a CLI that answers every page with *"the web UI is not
+built"*.
 
 Then, in the integrated terminal or another shell:
 
 ```sh
-kubectl apply -f examples/shop.yaml     # a Deployment, a Service, and a broken one
+# a Deployment, a Service, and a broken one
+kubectl apply -f packages/kube-canvas/examples/shop.yaml
 kubectl scale deploy/web --replicas=5   # watch pods grow out of the ReplicaSet
 kubectl delete pod <one of them>        # watch the cascade and the replacement
 kubectl set selector svc/web app=nope   # watch every selection edge go stale
 kubectl delete deploy web               # watch the subtree tear down top-down
 ```
 
-`examples/shop.yaml` deliberately includes a Service whose selector matches
+`shop.yaml` deliberately includes a Service whose selector matches
 nothing, so the stale-edge treatment is visible the moment you apply it.
 
 ### Options
@@ -124,8 +133,10 @@ would not change.
 
 ## Layout
 
+Inside `packages/kube-canvas/`:
+
 ```
-packages/server/          published as "kube-canvas" — ESM, Node >= 20.11
+server/                   published as "kube-canvas" — ESM, Node >= 20.11
   src/protocol/types.ts   the wire contract, shared with the web package
   src/k8s/                kubeconfig, informers, the cluster snapshot
   src/graph/build.ts      caches → { nodes, edges }   ← the correctness core
@@ -135,7 +146,7 @@ packages/server/          published as "kube-canvas" — ESM, Node >= 20.11
   src/trace/              command parsing and hop resolution
   src/dev/print-deltas.ts the proof script
 
-packages/web/             Angular 18, standalone components, signals
+web/                      Angular 18, standalone components, signals
   src/app/core/           one socket, one store, all state in signals
   src/app/canvas/         Cytoscape, incremental layout, trace overlay
   src/app/drawer/         ownerReference breadcrumbs
@@ -151,7 +162,7 @@ examples/                 manifests for the quickstart
 ## Design notes
 
 **The graph builder is pure.** `ClusterSnapshot` in, `{ nodes, edges }` out — no
-I/O, no clock, no `any`. That is what lets it be tested hard (`npm test`, 81
+I/O, no clock, no `any`. That is what lets it be tested hard (`npm run kube:test`, 81
 assertions including a fixture captured verbatim from a live cluster) and what
 lets a resync be free: rebuild, diff, emit nothing if nothing changed.
 
@@ -230,10 +241,10 @@ what the underlying client does by default and what kubectl does not.
 
 ```sh
 npm install
-npm run build      # server + web, web folded into the server package
-npm test           # vitest + typecheck
-npm run e2e        # playwright, against a scripted cluster — no Kubernetes needed
-npm run proof -- -n default   # print graph deltas while you drive kubectl
+npm run kube:build     # server + web, web folded into the server package
+npm run kube:test      # vitest + typecheck
+npm run kube:e2e       # playwright, against a scripted cluster — no Kubernetes needed
+npm run proof -w kube-canvas -- -n default   # print graph deltas while you drive kubectl
 ```
 
 To exercise it the way a user will, install the CLI onto your PATH:
@@ -262,8 +273,8 @@ containment can be checked before a single pixel is drawn.
 Front-end development against a running server:
 
 ```sh
-node packages/server/dist/cli.js --port 3000 --no-open   # terminal 1
-npm start -w @kube-canvas/web                            # terminal 2, proxies to :3000
+npm run kube:start -- --port 3000 --no-open   # terminal 1
+npm start -w @kube-canvas/web                 # terminal 2, proxies to :3000
 ```
 
 ### Notes on the toolchain
@@ -301,25 +312,28 @@ npm start -w @kube-canvas/web                            # terminal 2, proxies t
 
 ## Releasing
 
-One package is published — `kube-canvas`, from `packages/server`.
-`packages/web` is `private: true` and never leaves the repo; its build output is
-folded into the published package as `dist/public`.
+One package is published — `kube-canvas`, from
+`packages/kube-canvas/server`. `packages/kube-canvas/web` is `private: true` and
+never leaves the repo; its build output is folded into the published package as
+`dist/public`.
 
-`prepack` runs `npm run build` at the workspace root, so `npm publish` cannot
+`prepack` runs `npm run kube:build` at the monorepo root, so `npm publish` cannot
 ship a server without its UI even if you forget.
 
 ```sh
-npm test                                # must be green
+npm run kube:test                       # must be green
 npm pack -w kube-canvas                 # inspect the tarball first
 npm publish -w kube-canvas --access public --provenance
 ```
 
-Or let CI do it — `.github/workflows/release.yml` publishes on a `v*` tag, after
-running the tests and checking that the tag matches the version in
-`packages/server/package.json`:
+Or let CI do it — `.github/workflows/kube-canvas-release.yml` publishes on a `v*`
+tag, after running the tests and checking that the tag matches the version in
+`packages/kube-canvas/server/package.json`:
 
 ```sh
-npm version patch -w kube-canvas        # or minor / major
+npm version patch -w kube-canvas        # or minor / major; in a workspace npm does not commit or tag
+git commit -am "kube-canvas 0.1.1"
+git tag v0.1.1
 git push && git push --tags
 ```
 

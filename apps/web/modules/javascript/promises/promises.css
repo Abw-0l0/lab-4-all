@@ -1,0 +1,419 @@
+/* Promises lab: one card per promise, results travel along the arrows. Colour = state, and every state also has a mark and a word. */
+.el-lab:has(.pr-board) {
+  --k-err: var(--err);
+}
+.el-lab .pr-board {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.el-lab .pr-main {
+  flex: 1;
+}
+.el-lab .pr-flow {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+}
+/* only code with many promises scrolls; otherwise nothing may clip a callback on its way to the queue */
+.el-lab .pr-flow.is-big {
+  overflow: auto;
+}
+.el-lab .pr-grid {
+  position: relative;
+  margin: auto;
+  width: 100%;
+  max-width: calc(var(--cols) * 11em);
+  min-width: calc(var(--cols) * (4.9em + var(--gap-x)));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), 3.7em);
+  gap: var(--gap-y) var(--gap-x);
+  font-size: calc(var(--zoom) * 1em);
+}
+.el-lab .pr-blank {
+  margin: auto;
+  color: var(--muted);
+}
+
+/* ---------- a promise ---------- */
+.el-lab .pr-card {
+  --c: #5a5a5a;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 0 0.75em;
+  border-radius: 0.8em;
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: color-mix(in srgb, var(--c) 10%, var(--surface));
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+.el-lab .pr-card.is-pending {
+  border-style: dashed;
+  border-color: #4a4a4a;
+  background: var(--sunk);
+}
+.el-lab .is-fulfilled {
+  --c: var(--k-net);
+}
+.el-lab .is-rejected {
+  --c: var(--err);
+}
+.el-lab .pr-card.is-hot {
+  border-color: var(--hot, var(--c));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hot, var(--c)) 26%, transparent);
+}
+.el-lab .pr-card.is-pending.is-hot {
+  --hot: var(--color-accent);
+}
+.el-lab .pr-card.is-new::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid var(--c);
+  pointer-events: none;
+  animation: pr-ring 0.7s ease-out both;
+}
+@keyframes pr-ring {
+  to {
+    inset: -0.9em;
+    opacity: 0;
+  }
+}
+.el-lab .pr-card.is-alone {
+  opacity: 0.75;
+}
+.el-lab .pr-card > header,
+.el-lab .pr-card > p {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  height: 1.45em;
+}
+.el-lab .pr-card b {
+  flex: none;
+  max-width: 100%;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the "Promise." in front of all, race, any and allSettled gives way on narrow cards */
+.el-lab .pr-card {
+  container-type: inline-size;
+}
+@container (max-width: 14em) {
+  .el-lab .pr-card b .is-long {
+    display: none;
+  }
+}
+@container (max-width: 11.5em) {
+  .el-lab .pr-card b span,
+  .el-lab .pr-card:not(.is-pending) .pr-state span {
+    display: none;
+  }
+  .el-lab .pr-card b:has(+ .pr-dots) {
+    flex: 0 1 auto;
+  }
+  .el-lab .pr-card b:has(.is-long) {
+    font-size: 0.72em;
+  }
+  .el-lab .pr-card .pr-dots {
+    gap: 0.1em;
+  }
+  .el-lab .pr-card .pr-dots i {
+    width: 1.15em;
+    height: 1.15em;
+  }
+}
+.el-lab .pr-card em {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.74em;
+  font-style: normal;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.el-lab .pr-card em.pr-lost {
+  color: var(--err);
+}
+.el-lab .pr-origin {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  font-size: 0.74em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .pr-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.82em;
+  color: var(--c);
+}
+.el-lab .is-pending .pr-state {
+  color: var(--muted);
+}
+.el-lab .pr-mark {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* ---------- the value or error a promise holds ---------- */
+.el-lab .pr-out {
+  position: relative;
+  min-width: 0;
+  display: inline-flex;
+}
+.el-lab .pr-pill {
+  position: relative;
+  z-index: 6;
+  min-width: 0;
+  padding: 0.05em 0.55em;
+  border-radius: 0.5em;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  line-height: 1.55;
+  color: #000;
+  background: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .pr-pill.is-over {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- the callback of a .then(), .catch() or .finally() ---------- */
+.el-lab .pr-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.el-lab .pr-slot .pr-pill {
+  flex: none;
+  max-width: 60%;
+}
+.el-lab .pr-slot em {
+  margin: 0;
+  padding: 0.1em 0.7em;
+  border-radius: 0.6em;
+  border: 1px dashed color-mix(in srgb, var(--k-micro) 45%, transparent);
+  color: var(--k-micro);
+}
+.el-lab .pr-cb {
+  position: relative;
+  z-index: 5;
+  min-width: 0;
+  padding: 0.05em 0.6em;
+  border-radius: 0.5em;
+  border: 1px solid color-mix(in srgb, var(--k-micro) 45%, transparent);
+  background: color-mix(in srgb, var(--k-micro) 14%, var(--surface));
+  font-family: var(--mono);
+  font-size: 0.78em;
+  line-height: 1.5;
+  color: #d8ccff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .pr-cb.is-running {
+  border-color: var(--k-micro);
+  background: var(--k-micro);
+  color: #000;
+}
+.el-lab .pr-cb.is-done,
+.el-lab .pr-cb.is-skipped {
+  border-color: transparent;
+  background: transparent;
+  padding-left: 0;
+  color: var(--muted);
+}
+.el-lab .pr-cb.is-skipped {
+  text-decoration: line-through;
+}
+
+/* Promise.all and friends: one mark per input */
+.el-lab .pr-dots {
+  flex: none;
+  display: inline-flex;
+  gap: 0.3em;
+  margin-left: auto;
+  font-size: 0.86em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.el-lab .pr-dots i {
+  --c: #5a5a5a;
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  border: 1px dashed #5a5a5a;
+  color: var(--muted);
+}
+.el-lab .pr-dots i.is-fulfilled,
+.el-lab .pr-dots i.is-rejected {
+  border: 0;
+  background: var(--c);
+  color: #000;
+}
+.el-lab .pr-dots i.is-fulfilled {
+  --c: var(--k-net);
+}
+.el-lab .pr-dots i.is-rejected {
+  --c: var(--err);
+}
+.el-lab .pr-dots .pr-mark {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+/* ---------- bottom: what feeds the promises, and the callbacks that are due ---------- */
+.el-lab .pr-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.el-lab .pr-foot .zone {
+  height: 6.6em;
+}
+.el-lab .pr-out-zone {
+  --zc: var(--k-timer);
+}
+.el-lab .pr-micro {
+  --zc: var(--k-micro);
+}
+.el-lab .zone-h .pr-clock {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.el-lab .pr-lane {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: stretch;
+  gap: 0.45em;
+}
+.el-lab .pr-job {
+  --c: var(--k-micro);
+  position: relative;
+  z-index: 5;
+  flex: 0 1 15em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 0.7em;
+  border-radius: 0.6em;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+}
+.el-lab .pr-job.pr-wait {
+  --c: var(--k-timer);
+}
+.el-lab .pr-job.pr-wait.k-net {
+  --c: var(--k-net);
+}
+.el-lab .pr-job.is-next {
+  border-color: var(--c);
+}
+.el-lab .pr-job.is-internal {
+  border-style: dashed;
+  background: var(--sunk);
+}
+.el-lab .pr-job b,
+.el-lab .pr-job span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .pr-job b {
+  font-family: var(--mono);
+  font-size: 0.84em;
+  font-weight: 500;
+  color: #fff;
+}
+.el-lab .pr-job.is-internal b {
+  font-family: inherit;
+}
+.el-lab .pr-job span {
+  font-size: 0.76em;
+  color: var(--muted);
+}
+.el-lab .pr-more,
+.el-lab .pr-none {
+  margin: 0;
+  align-self: center;
+  font-size: 0.85em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.el-lab p.pr-none {
+  align-self: flex-start;
+  white-space: normal;
+}
+
+@media (max-width: 1023px) {
+  .el-lab .pr-flow {
+    padding: 0.6em 0;
+  }
+  .el-lab .pr-grid {
+    --zoom: 1 !important;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .pr-card {
+    padding: 0 0.6em;
+  }
+  .el-lab .pr-grid {
+    column-gap: min(var(--gap-x), 1.5em);
+    min-width: calc(var(--cols) * 4.4em);
+  }
+  .el-lab .zone-h .pr-clock {
+    display: inline;
+  }
+  .el-lab .pr-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .el-lab .pr-foot .zone {
+    height: 6em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .pr-card {
+    transition: none;
+  }
+  .el-lab .pr-card.is-new::after {
+    animation: none;
+    opacity: 0;
+  }
+}

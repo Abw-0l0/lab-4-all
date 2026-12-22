@@ -1,0 +1,476 @@
+/* Memory & garbage collection: roots, objects and arrows on one canvas. layout.ts decides every position (in em). */
+
+/* ---------- memory in use ---------- */
+.el-lab .mm-meter {
+  flex: none;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 1.4em;
+  padding: 0.6em 1em 0.65em;
+}
+.el-lab .mm-meter-text {
+  flex: none;
+  width: 13.5em;
+}
+.el-lab .mm-meter-text p {
+  margin: 0.1em 0 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.el-lab .mm-meter-text b {
+  font-size: 1.2em;
+  font-weight: 600;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.el-lab .mm-meter-text span {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+.el-lab .mm-meter-text .is-garbage {
+  color: var(--ink);
+}
+.el-lab .mm-meter > svg {
+  flex: 1;
+  min-width: 0;
+  height: 4.2em;
+}
+.el-lab .mm-meter line {
+  stroke: #333;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.el-lab .mm-area-live {
+  fill: color-mix(in srgb, var(--k-native) 70%, #000);
+}
+.el-lab .mm-area-garbage {
+  fill: url(#mm-hatch);
+}
+
+/* ---------- canvas ---------- */
+.el-lab .mm-graph {
+  flex: 1;
+  padding: 0.6em 0.8em 0.55em;
+}
+.el-lab .mm-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.el-lab .mm-canvas {
+  position: relative;
+}
+.el-lab .mm-canvas > * {
+  position: absolute;
+}
+.el-lab .mm-canvas h3,
+.el-lab .mm-loose-area h3 {
+  margin: 0;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #cfcfcf;
+  white-space: nowrap;
+}
+.el-lab .mm-head {
+  line-height: 1.7;
+  pointer-events: none;
+}
+/* arrows pass behind the words */
+.el-lab .mm-head h3,
+.el-lab .mm-head p {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--surface);
+}
+.el-lab .is-vertical .mm-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+.el-lab .mm-head span,
+.el-lab .mm-head p {
+  margin: 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+.el-lab .mm-head p {
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+.el-lab .mm-head h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.el-lab .mm-loose-area {
+  border: 1px dashed #333;
+  border-radius: 0.9em;
+  background: var(--sunk);
+  padding: 0.25em 0.7em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.8em;
+  align-content: flex-start;
+  overflow: hidden;
+}
+.el-lab .mm-loose-area p {
+  margin: 0;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+
+/* ---------- roots ---------- */
+.el-lab .mm-root {
+  --c: var(--k-global);
+  border-radius: 0.6em;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  border-left: 0.25em solid var(--c);
+  background: color-mix(in srgb, var(--c) 9%, var(--surface));
+}
+.el-lab .mm-root.is-stack {
+  --c: var(--k-fn);
+}
+.el-lab .mm-root.is-waiting {
+  --c: var(--k-timer);
+}
+.el-lab .mm-root > b {
+  display: block;
+  padding: 0.15em 0.6em 0;
+  font-family: var(--mono);
+  font-size: 0.84em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .mm-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  height: 1.4em;
+  padding: 0 0.55em;
+  font-family: var(--mono);
+  line-height: 1;
+}
+.el-lab .mm-root-row {
+  padding-left: 0.8em;
+}
+.el-lab .mm-key,
+.el-lab .mm-val {
+  min-width: 0;
+  font-size: 0.8em;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .mm-key {
+  flex: 0 1 auto;
+  color: var(--ink);
+}
+.el-lab .mm-val {
+  flex: 0 100 auto;
+  margin-left: auto;
+  color: var(--k-native);
+}
+.el-lab .mm-row.is-wide .mm-val {
+  margin-left: 0;
+}
+.el-lab .mm-val.is-idle {
+  color: var(--muted);
+  font-style: italic;
+}
+.el-lab .mm-dot {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #b9b9b9;
+}
+.el-lab .mm-val + .mm-dot {
+  margin-left: 0;
+}
+.el-lab .mm-dot.is-weak {
+  background: none;
+  border: 1px dashed #b9b9b9;
+}
+.el-lab .mm-root-row.is-cut {
+  background: color-mix(in srgb, var(--err) 20%, transparent);
+  border-radius: 0.4em;
+}
+.el-lab .mm-root-row.is-lit .mm-key {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .mm-root-row.is-lit .mm-dot {
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- arrows ---------- */
+.el-lab .mm-wires {
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.el-lab .mm-wires > path {
+  fill: none;
+  stroke: #6f6f6f;
+  stroke-width: 0.085;
+  animation: mm-fade 0.35s ease 0.15s both;
+}
+.el-lab .mm-wires > path.is-weak {
+  stroke-dasharray: 0.28 0.24;
+}
+.el-lab .mm-wires > path.is-dead {
+  stroke: #8a8a8a;
+}
+.el-lab .mm-wires > path.is-new {
+  stroke: var(--color-accent);
+  stroke-width: 0.12;
+}
+.el-lab .mm-wires > path.is-lit {
+  stroke: #fff;
+  stroke-width: 0.13;
+}
+.el-lab .mm-cut path {
+  fill: none;
+  stroke: var(--err);
+  stroke-width: 0.13;
+  stroke-linecap: round;
+}
+.el-lab .is-marking .mm-wires > path:not(.is-dead):not(.is-weak) {
+  animation: mm-mark-wire 0.3s ease var(--delay) forwards;
+}
+
+/* ---------- objects ---------- */
+.el-lab .mm-node {
+  --c: var(--k-timer);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 0.7em;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: color-mix(in srgb, var(--c) 9%, var(--surface));
+  overflow: hidden;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.el-lab .mm-node:hover {
+  border-color: var(--c);
+}
+.el-lab .mm-node:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.el-lab .mm-node-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  height: 1.75em;
+  padding: 0 0.55em;
+  min-width: 0;
+}
+.el-lab .mm-node-h b {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .mm-node-h i {
+  flex: none;
+  font-style: normal;
+  font-size: 0.74em;
+  color: color-mix(in srgb, var(--c) 80%, #fff);
+}
+.el-lab .mm-node.is-new {
+  box-shadow: 0 0 0 0.16em color-mix(in srgb, var(--c) 28%, transparent);
+}
+.el-lab .mm-node.is-loose {
+  border-style: dashed;
+  border-color: #5a5a5a;
+  background: #101010;
+}
+.el-lab .mm-node.is-loose .mm-node-h b,
+.el-lab .mm-node.is-loose .mm-node-h i,
+.el-lab .mm-node.is-loose .mm-key,
+.el-lab .mm-node.is-loose .mm-val {
+  color: #9a9a9a;
+}
+.el-lab .mm-node.is-lit {
+  border-color: #fff;
+}
+.el-lab .mm-node.is-picked {
+  border-color: #fff;
+  box-shadow: 0 0 0 0.16em rgba(255, 255, 255, 0.28);
+}
+.el-lab .mm-node.is-marked {
+  animation: mm-mark 0.35s ease var(--delay) both;
+}
+.el-lab .mm-node.is-marked .mm-node-h i {
+  color: var(--k-native);
+  animation: mm-fade 0.3s ease var(--delay) both;
+}
+.el-lab .mm-node.is-swept {
+  cursor: default;
+  border: 1px dashed #5a5a5a;
+  background: none;
+  animation: mm-sweep 0.8s ease 0.1s forwards;
+}
+.el-lab .mm-node.is-swept b {
+  color: #9a9a9a;
+}
+
+/* ---------- why is it still here? ---------- */
+.el-lab .mm-why {
+  flex: none;
+  /* one line that never changes height, so the picture above stays still */
+  height: 2.35em;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  margin-top: 0.5em;
+  padding-top: 0.45em;
+  border-top: 1px solid var(--line);
+}
+.el-lab .mm-why p {
+  margin: 0;
+  font-size: 0.88em;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.el-lab .mm-why b {
+  font-weight: 600;
+  color: #fff;
+  margin-right: 0.3em;
+}
+.el-lab .mm-why code,
+.el-lab .mm-stop {
+  font-family: var(--mono);
+  font-size: 0.94em;
+  color: var(--ink);
+}
+.el-lab .mm-stop {
+  padding: 0.05em 0.5em;
+  border-radius: 0.5em;
+  border: 1px solid #3a3a3a;
+  white-space: nowrap;
+}
+.el-lab .mm-stop.is-root {
+  border-color: var(--k-global);
+}
+.el-lab .mm-stop.is-end {
+  border-color: #fff;
+  color: #fff;
+}
+.el-lab .mm-arrow {
+  margin: 0 0.35em;
+}
+
+/* ---------- before the first run ---------- */
+.el-lab .mm-empty {
+  height: 100%;
+  display: grid;
+  gap: 0.8em;
+  grid-template: 1.6fr 1fr / 1fr 1.9fr;
+}
+.el-lab .mm-empty > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.3em;
+  padding: 1em 1.4em;
+  border: 1px dashed #333;
+  border-radius: 0.9em;
+  text-align: center;
+}
+.el-lab .mm-empty > div:last-child {
+  grid-column: 1 / -1;
+  background: var(--sunk);
+}
+.el-lab .mm-empty b {
+  color: #fff;
+  font-weight: 600;
+}
+.el-lab .mm-empty span {
+  max-width: 30em;
+  font-size: 0.88em;
+  color: var(--muted);
+}
+
+@keyframes mm-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mm-mark {
+  to {
+    border-color: var(--k-native);
+    box-shadow: 0 0 0 0.16em color-mix(in srgb, var(--k-native) 35%, transparent);
+  }
+}
+@keyframes mm-mark-wire {
+  to {
+    stroke: var(--k-native);
+    stroke-width: 0.14;
+  }
+}
+@keyframes mm-sweep {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 1023px) {
+  .el-lab .mm-graph {
+    flex: none;
+  }
+  .el-lab .mm-wrap {
+    flex: none;
+    min-height: 16em;
+  }
+  .el-lab .mm-why {
+    height: auto;
+    min-height: 2.35em;
+    white-space: normal;
+  }
+}
+@media (max-width: 640px) {
+  .el-lab .mm-meter {
+    gap: 0.8em;
+  }
+  .el-lab .mm-meter-text {
+    width: 11.5em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .mm-node,
+  .el-lab .mm-node.is-marked,
+  .el-lab .mm-node.is-swept,
+  .el-lab .mm-node.is-marked .mm-node-h i,
+  .el-lab .mm-wires > path,
+  .el-lab .is-marking .mm-wires > path:not(.is-dead):not(.is-weak) {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms;
+    transition: none;
+  }
+}

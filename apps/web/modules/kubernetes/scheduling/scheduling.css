@@ -1,0 +1,179 @@
+/* Scheduling lab: only what Tailwind utilities and .kc-* do not cover */
+
+/* nodes share four rows (name, bars, verdict, pods), so verdicts and scores line up across nodes */
+.ks-nodes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(208px, 1fr));
+  grid-auto-rows: auto auto auto 1fr;
+  column-gap: 12px;
+}
+.ks-node {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: #080808;
+  transition:
+    border-color 0.3s ease,
+    background-color 0.3s ease;
+}
+.ks-node > * {
+  padding-inline: 12px;
+}
+.ks-node.ks-ok {
+  border-color: #3a3a3a;
+}
+.ks-node.ks-out {
+  border-color: color-mix(in srgb, var(--color-k-async) 45%, transparent);
+  border-style: dashed;
+}
+.ks-node.ks-win {
+  border-color: var(--color-k-net);
+  background: color-mix(in srgb, var(--color-k-net) 6%, #080808);
+}
+
+/* request bar: one segment per pod, the pod being scheduled as a striped one, live use as a tick */
+.ks-bar {
+  position: relative;
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #191919;
+}
+.ks-bar > i {
+  flex: none;
+  box-sizing: border-box;
+  border-right: 1px solid #080808;
+  background: var(--color-k-global);
+  transition: width 0.4s ease;
+}
+.ks-bar > i.ks-leaving {
+  opacity: 0.4;
+}
+.ks-bar > i.ks-new {
+  background: var(--color-k-timer);
+}
+.ks-bar > i.ks-ghost {
+  --g: var(--color-k-timer);
+  background: repeating-linear-gradient(-45deg, var(--g) 0 3px, color-mix(in srgb, var(--g) 25%, #000) 3px 6px);
+  animation: ks-grow 0.45s ease both;
+}
+.ks-bar > i.ks-over {
+  --g: var(--color-k-async);
+}
+.ks-live {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #080808;
+  transition: left 0.4s ease;
+}
+
+.ks-verdict {
+  animation: ks-in 0.35s ease both;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+/* pods sit in one column, or in two when there are many of them or the screen is small */
+.ks-pods {
+  container-type: inline-size;
+}
+@container (min-width: 270px) {
+  .ks-pods > .ks-many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ks-pod {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #1f1f1f;
+  border-radius: 9px;
+  background: #0f0f0f;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    opacity 0.3s ease;
+}
+.ks-pod:hover {
+  border-color: #3a3a3a;
+}
+.ks-pod.ks-fresh {
+  border-color: var(--color-k-net);
+}
+.ks-pod.ks-leaving {
+  opacity: 0.55;
+}
+
+/* the five phases, joined by a line */
+.ks-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ks-steps > li {
+  position: relative;
+}
+.ks-steps > li + li::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: calc(50% + 15px);
+  width: calc(100% - 30px);
+  height: 1px;
+  background: #2a2a2a;
+}
+.ks-steps > li.ks-past::before,
+.ks-steps > li.ks-now::before {
+  background: #6b6b6b;
+}
+
+@keyframes ks-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes ks-grow {
+  from {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* the frame squeezes both panels into one screen; here they keep their height and the column scrolls */
+  main:has(> section > .ks-board) {
+    grid-auto-rows: max-content;
+  }
+  main:has(> section > .ks-board) section[aria-label="Terminal"] > [aria-live] {
+    flex: none;
+    min-height: 96px;
+    max-height: 240px;
+  }
+  .ks-nodes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks-pods > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-node,
+  .ks-pod,
+  .ks-live,
+  .ks-verdict,
+  .ks-bar > i,
+  .ks-bar > i.ks-ghost {
+    transition: none;
+    animation: none;
+  }
+}

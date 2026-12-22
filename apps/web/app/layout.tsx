@@ -6,11 +6,13 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./globals.css";
 import { GoogleAnalytics } from "../components/GoogleAnalytics";
+import { siteDescription, siteName, siteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { default: "Lab 4 All", template: "%s · Lab 4 All" },
-  applicationName: "Lab 4 All",
-  description: "Hands-on, visual labs for hard-to-picture topics: JavaScript, Kubernetes and more.",
+  metadataBase: new URL(siteUrl),
+  title: { default: siteName, template: `%s · ${siteName}` },
+  applicationName: siteName,
+  description: siteDescription,
 };
 
 export const viewport: Viewport = {

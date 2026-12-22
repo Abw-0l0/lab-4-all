@@ -1,0 +1,562 @@
+/* Generators lab: the caller on the left, generators on the right, two rails between them.
+   Rows of helpers (a generator used by a generator) hang below the one that calls them. */
+.el-lab .gn-board {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: calc(50% - 4em) minmax(0, 1fr);
+}
+
+/* ---------- caller ---------- */
+.el-lab .gn-caller {
+  --zc: var(--k-fn);
+}
+.el-lab .gn-caller .gn-code {
+  --c: var(--k-fn);
+}
+.el-lab .gn-who {
+  margin: 0 0 0.4em;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .gn-got {
+  flex: 1;
+  min-height: 5.5em;
+  display: flex;
+  flex-direction: column;
+  margin-top: 1em;
+}
+.el-lab .gn-got h4,
+.el-lab .gn-keep h4 {
+  margin: 0 0 0.45em;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--muted);
+}
+.el-lab .gn-strip {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.45em;
+  padding: 0.55em;
+  border-radius: 0.7em;
+  background: var(--sunk);
+  border: 1px dashed var(--line);
+}
+.el-lab .gn-val {
+  max-width: 100%;
+  min-width: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.28em 0.65em;
+  border-radius: 0.55em;
+  border: 1px solid color-mix(in srgb, var(--k-net) 45%, transparent);
+  background: color-mix(in srgb, var(--k-net) 11%, var(--surface));
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+.el-lab .gn-val b {
+  min-width: 0;
+  font-weight: 500;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .gn-val span,
+.el-lab .gn-val small {
+  flex: none;
+  font-size: 0.82em;
+  color: var(--muted);
+}
+.el-lab .gn-val.is-done {
+  border-style: dashed;
+  background: none;
+}
+.el-lab .gn-val.is-new {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-net) 28%, transparent);
+}
+.el-lab .gn-none {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.el-lab .gn-none.is-big {
+  margin: auto;
+  padding: 1em 2em;
+  text-align: center;
+}
+.el-lab .gn-hint {
+  margin: 0 0 0.7em;
+  font-size: 0.9em;
+  color: var(--color-body);
+  max-width: 30em;
+}
+
+/* ---------- code with a marker ---------- */
+.el-lab .gn-code {
+  --c: var(--k-micro);
+  flex: none;
+  font-family: var(--mono);
+  font-size: 0.78em;
+  line-height: 1.65;
+}
+.el-lab .gn-ln {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  border-radius: 0.4em;
+}
+.el-lab .gn-mark {
+  flex: none;
+  width: 1.9em;
+  padding-right: 0.6em;
+  text-align: right;
+  color: var(--muted);
+  opacity: 0.6;
+}
+.el-lab .gn-mark svg {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: -0.03em;
+}
+.el-lab .gn-src {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.el-lab .gn-ln.is-at {
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+/* a long line is shown in full while it matters, so a yield at its end is not cut off */
+.el-lab .gn-ln.is-at.is-long .gn-src {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.el-lab .gn-ln.is-at .gn-mark {
+  opacity: 1;
+  color: var(--c);
+}
+.el-lab .gn-code.is-pause .gn-ln.is-at {
+  background: color-mix(in srgb, var(--k-timer) 17%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-timer) 50%, transparent);
+}
+.el-lab .gn-code.is-pause .gn-ln.is-at .gn-mark {
+  color: var(--k-timer);
+}
+.el-lab .gn-code.is-wait .gn-ln.is-at {
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+}
+.el-lab .gn-code.is-wait .gn-ln.is-at .gn-mark {
+  opacity: 0.55;
+}
+/* next(x): the yield expression turned into x */
+.el-lab .gn-sent {
+  padding: 0 0.4em;
+  border-radius: 0.35em;
+  background: var(--k-fn);
+  color: #000;
+  font-weight: 600;
+}
+
+/* ---------- generator cards ---------- */
+.el-lab .gn-sides {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0.2em 0 0;
+  display: flex;
+  flex-direction: column;
+}
+.el-lab .gn-row:only-child {
+  flex: 1;
+}
+.el-lab .gn-row {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+}
+.el-lab .gn-row + .gn-row:not(.is-child) {
+  margin-top: 0.9em;
+}
+.el-lab .gn-card {
+  --c: var(--k-micro);
+  min-width: 0;
+  padding: 0.6em 0.75em 0.7em;
+  border-radius: 1.1em;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background: color-mix(in srgb, var(--c) 6%, var(--surface));
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    opacity 0.25s;
+}
+.el-lab .gn-card > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8em;
+  margin-bottom: 0.4em;
+}
+.el-lab .gn-card > header b {
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 0.95em;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .gn-card > header span {
+  flex: none;
+  max-width: 70%;
+  font-size: 0.8em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.el-lab .gn-card > header small {
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--muted);
+}
+.el-lab .gn-card.is-running {
+  border-color: var(--c);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 24%, transparent);
+}
+.el-lab .gn-card.is-running > header span {
+  color: var(--c);
+}
+.el-lab .gn-card.is-paused > header span {
+  color: var(--k-timer);
+}
+.el-lab .gn-card.is-ready,
+.el-lab .gn-card.is-paused {
+  border-style: dashed;
+}
+.el-lab .gn-card.is-done {
+  opacity: 0.55;
+}
+.el-lab .gn-keep {
+  margin-top: 0.55em;
+  padding-top: 0.55em;
+  border-top: 1px solid var(--line);
+}
+.el-lab .gn-keep h4 {
+  display: none;
+}
+.el-lab .gn-vars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.35em;
+}
+.el-lab .gn-vars li {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  gap: 0.55em;
+  padding: 0.14em 0.6em;
+  border-radius: 0.45em;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 0.82em;
+  transition: border-color 0.25s;
+}
+.el-lab .gn-vars li span {
+  flex: none;
+  color: var(--muted);
+}
+.el-lab .gn-vars li b {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .gn-vars li.is-new {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+}
+.el-lab .gn-vars li.is-tdz b {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* one generator: its panel is as tall as the caller's and mirrors it, code on top and a box below */
+.el-lab .gn-row:only-child .gn-card {
+  display: flex;
+  flex-direction: column;
+}
+.el-lab .gn-row:only-child .gn-keep {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin-top: 1em;
+  padding: 0;
+  border: 0;
+}
+.el-lab .gn-row:only-child .gn-keep h4 {
+  display: block;
+}
+.el-lab .gn-row:only-child .gn-vars {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.55em;
+  border-radius: 0.7em;
+  background: var(--sunk);
+  border: 1px dashed var(--line);
+}
+.el-lab .gn-row:only-child .gn-vars li {
+  font-size: 0.9em;
+  padding: 0.28em 0.65em;
+  background: var(--surface);
+}
+
+/* ---------- the wire: what goes in on one rail, what comes out on the other ---------- */
+.el-lab .gn-wire {
+  --rail: #3a3a3a;
+  display: flex;
+}
+.el-lab .gn-rail {
+  --c: var(--k-fn);
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.el-lab .gn-rail.out {
+  --c: var(--k-net);
+}
+.el-lab .gn-rail::before {
+  content: "";
+  position: absolute;
+  background: var(--rail);
+}
+.el-lab .gn-rail::after {
+  content: "";
+  position: absolute;
+  width: 0.5em;
+  height: 0.5em;
+  border: solid var(--rail);
+  border-width: 2px 2px 0 0;
+}
+.el-lab .gn-rail.is-on {
+  --rail: var(--c);
+}
+.el-lab .gn-pill {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0.22em 0.7em;
+  border-radius: 0.6em;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, #000);
+  background: #000;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.el-lab .gn-pill > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.el-lab .gn-pill b {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--c) 60%, #fff);
+}
+.el-lab .gn-pill .is-wasted {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.el-lab .gn-rail.is-on .gn-pill {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 20%, #000);
+  color: var(--ink);
+  animation: gn-travel 0.45s ease-out;
+}
+.el-lab .gn-rail.is-on .gn-pill b {
+  color: #fff;
+}
+@keyframes gn-travel {
+  from {
+    transform: translate(var(--from-x, 0), var(--from-y, 0));
+    opacity: 0;
+  }
+}
+
+/* sideways, between the caller and its generator */
+@media (min-width: 1024px) {
+  .el-lab .gn-row:not(.is-child) .gn-wire {
+    flex-direction: column;
+    padding: 1.6em 0 0;
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail {
+    height: 3.6em;
+    padding: 0 0.95em 0 0.4em;
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail.out {
+    padding: 0 0.4em 0 0.95em;
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail::before {
+    left: 0.35em;
+    right: 0.35em;
+    top: calc(50% - 1px);
+    height: 2px;
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail::after {
+    top: calc(50% - 0.25em);
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail.in::after {
+    right: 0.4em;
+    transform: rotate(45deg);
+  }
+  .el-lab .gn-row:not(.is-child) .gn-rail.out::after {
+    left: 0.4em;
+    transform: rotate(-135deg);
+  }
+  .el-lab .gn-row:not(.is-child) .gn-pill {
+    flex-direction: column;
+  }
+  .el-lab .gn-row:not(.is-child) .in .gn-pill {
+    --from-x: -3em;
+  }
+  .el-lab .gn-row:not(.is-child) .out .gn-pill {
+    --from-x: 3em;
+  }
+  .el-lab .gn-row.is-child .gn-wire,
+  .el-lab .gn-row.is-child .gn-card {
+    grid-column: 2;
+  }
+}
+
+/* up and down, between a generator and the one it reads from */
+.el-lab .gn-row.is-child .gn-wire {
+  height: 2.7em;
+  padding: 0 0.8em;
+  gap: 1em;
+}
+.el-lab .gn-row.is-child .gn-rail {
+  flex: 1 1 0;
+}
+.el-lab .gn-row.is-child .gn-rail.out {
+  flex-grow: 1.7;
+}
+.el-lab .gn-row.is-child .gn-pill > span {
+  flex: none;
+}
+.el-lab .gn-row.is-child .gn-rail::before {
+  top: 0.15em;
+  bottom: 0.15em;
+  left: calc(50% - 1px);
+  width: 2px;
+}
+.el-lab .gn-row.is-child .gn-rail::after {
+  left: calc(50% - 0.25em);
+}
+.el-lab .gn-row.is-child .gn-rail.in::after {
+  bottom: 0.2em;
+  transform: rotate(135deg);
+}
+.el-lab .gn-row.is-child .gn-rail.out::after {
+  top: 0.2em;
+  transform: rotate(-45deg);
+}
+.el-lab .gn-row.is-child .gn-pill {
+  gap: 0.8em;
+  padding-block: 0.05em;
+}
+.el-lab .gn-row.is-child .in .gn-pill {
+  --from-y: -1.4em;
+}
+.el-lab .gn-row.is-child .out .gn-pill {
+  --from-y: 1.4em;
+}
+
+/* narrow screens: everything runs top to bottom, so every wire does */
+@media (max-width: 1023px) {
+  .el-lab .gn-board {
+    display: flex;
+    flex-direction: column;
+  }
+  .el-lab .gn-got {
+    margin-top: 0.7em;
+    min-height: 0;
+  }
+  .el-lab .gn-strip {
+    max-height: 7em;
+  }
+  .el-lab .gn-sides {
+    overflow: visible;
+    padding: 0;
+  }
+  .el-lab .gn-row {
+    display: block;
+  }
+  .el-lab .gn-row .gn-wire {
+    height: 3.2em;
+    padding: 0 0.8em;
+    gap: 1em;
+  }
+  .el-lab .gn-row .gn-rail {
+    flex: 1 1 0;
+  }
+  .el-lab .gn-row .gn-rail::before {
+    top: 0.15em;
+    bottom: 0.15em;
+    left: calc(50% - 1px);
+    width: 2px;
+  }
+  .el-lab .gn-row .gn-rail::after {
+    left: calc(50% - 0.25em);
+  }
+  .el-lab .gn-row .gn-rail.in::after {
+    bottom: 0.2em;
+    transform: rotate(135deg);
+  }
+  .el-lab .gn-row .gn-rail.out::after {
+    top: 0.2em;
+    transform: rotate(-45deg);
+  }
+  .el-lab .gn-row .gn-pill {
+    gap: 0.8em;
+  }
+  .el-lab .gn-row .in .gn-pill {
+    --from-y: -1.4em;
+  }
+  .el-lab .gn-row .out .gn-pill {
+    --from-y: 1.4em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-lab .gn-rail.is-on .gn-pill {
+    animation: none;
+  }
+  .el-lab .gn-card,
+  .el-lab .gn-vars li {
+    transition: none;
+  }
+}
