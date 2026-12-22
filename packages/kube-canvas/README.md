@@ -136,7 +136,7 @@ would not change.
 Inside `packages/kube-canvas/`:
 
 ```
-server/                   published as "kube-canvas" — ESM, Node >= 20.11
+server/                   published as "kube-canvas" — ESM, Node 20.19+ or 22.12+
   src/protocol/types.ts   the wire contract, shared with the web package
   src/k8s/                kubeconfig, informers, the cluster snapshot
   src/graph/build.ts      caches → { nodes, edges }   ← the correctness core
