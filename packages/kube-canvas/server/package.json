@@ -1,6 +1,6 @@
 {
   "name": "kube-canvas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Watch your Kubernetes cluster live in the browser, with an integrated terminal.",
   "keywords": [
     "kubernetes",
