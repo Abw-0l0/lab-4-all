@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Rows from "@/components/Rows";
 import SiteHeader from "@/components/SiteHeader";
+import ToolCallout from "@/components/ToolCallout";
 import { pageMetadata } from "@/lib/site";
 import { getModule, modules } from "@/modules/registry";
 
@@ -56,29 +57,18 @@ export default async function ModulePage({ params }: Props) {
               </li>
             ))}
           </ol>
-
-          {m.callout && (
-            <aside className="mt-10 max-w-[52ch] rounded-[18px] border border-line bg-card p-5" aria-label={m.callout.title}>
-              <h2 className="m-0 mb-2 text-[16px] font-semibold text-white">{m.callout.title}</h2>
-              <p className="m-0 text-[14px] leading-[1.5] text-body">{m.callout.body}</p>
-              {m.callout.code && (
-                <pre className="mt-3 mb-0 overflow-x-auto rounded-xl bg-black p-3 font-mono text-[12px] leading-[1.7] text-[#e6e6e6]">{m.callout.code.map((c) => `$ ${c}`).join("\n")}</pre>
-              )}
-              {m.callout.link && (
-                <a href={m.callout.link.href} target="_blank" rel="noreferrer" className="mt-3 inline-block text-[13px] text-accent">
-                  {m.callout.link.label} ↗
-                </a>
-              )}
-            </aside>
-          )}
         </section>
 
-        <section aria-labelledby="labs-title" className="flex min-w-0 flex-col">
-          <h2 id="labs-title" className="m-0 mb-3 px-4 text-[11px] font-normal tracking-[0.18em] text-muted uppercase">
-            Labs
-          </h2>
-          <Rows items={items} />
-        </section>
+        <div className="flex min-w-0 flex-col gap-8">
+          <section aria-labelledby="labs-title" className="flex min-w-0 flex-col">
+            <h2 id="labs-title" className="m-0 mb-3 px-4 text-[11px] font-normal tracking-[0.18em] text-muted uppercase">
+              Labs
+            </h2>
+            <Rows items={items} />
+          </section>
+
+          {m.callout && <ToolCallout callout={m.callout} />}
+        </div>
       </main>
     </div>
   );

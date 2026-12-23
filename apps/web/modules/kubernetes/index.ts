@@ -1,4 +1,5 @@
 import type { Module } from "../types";
+import kubeCanvas from "./kube-canvas.webp";
 import { ClusterGraphLab, NetworkingLab, RolloutsLab, SchedulingLab } from "./labs";
 
 export const kubernetes: Module = {
@@ -15,13 +16,18 @@ export const kubernetes: Module = {
     "Watch the controllers react: pods appear, move and get replaced, and a Service loses its edges when its selector stops matching.",
   ],
   callout: {
-    title: "Run it on your own cluster",
-    body: "The simulators need nothing installed. kube-canvas is the real tool: it watches a live cluster and gives you a terminal next to the graph. Needs Node 20.19+ and a kubeconfig (kind works).",
-    code: [
-      "kind create cluster --name demo",
-      "npx kube-canvas --namespace default",
+    title: ["These labs simulate a cluster.", "kube-canvas shows yours."],
+    body: "A free, open-source tool from Lab 4 All. One command opens a live graph of what your own cluster is running, with a terminal below it. Delete a pod and watch its replacement appear.",
+    command: "npx kube-canvas",
+    note: "Needs Node 20.19+ and a kubeconfig. A local kind cluster works too.",
+    links: [
+      { label: "View on GitHub", href: "https://github.com/Abw-0l0/lab-4-all/tree/main/packages/kube-canvas" },
+      { label: "npm", href: "https://www.npmjs.com/package/kube-canvas" },
     ],
-    link: { label: "kube-canvas source", href: "https://github.com/Abw-0l0/lab-4-all/tree/main/packages/kube-canvas" },
+    image: {
+      src: kubeCanvas,
+      alt: "kube-canvas watching a demo cluster: a Deployment, its ReplicaSet and three pods on two nodes. A red dashed line marks the pod that its Service selects but that is not ready. A terminal sits below the graph.",
+    },
   },
   labs: [
     { slug: "cluster-graph", title: "Cluster graph", blurb: "Deployments, ReplicaSets, pods and Services on a simulated cluster.", status: "live", component: ClusterGraphLab },

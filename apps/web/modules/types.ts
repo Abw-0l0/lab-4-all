@@ -1,3 +1,4 @@
+import type { StaticImageData } from "next/image";
 import type { ComponentType } from "react";
 
 export interface Lab {
@@ -12,11 +13,16 @@ export interface Lab {
 }
 
 export interface Callout {
-  title: string;
+  /** the headline in two parts: the first is set light, the second bold */
+  title: [string, string];
   body: string;
-  /** optional shell commands shown in a code block */
-  code?: string[];
-  link?: { label: string; href: string };
+  /** the shell command that runs the tool, shown with a copy button */
+  command: string;
+  /** what you need to run it */
+  note: string;
+  /** the first link is the main button */
+  links: { label: string; href: string }[];
+  image: { src: StaticImageData; alt: string };
 }
 
 export interface Module {
@@ -29,7 +35,7 @@ export interface Module {
   brief: string[];
   /** numbered steps: how to use the labs in this module */
   howTo: string[];
-  /** optional extra box on the module page (e.g. a local tool) */
+  /** optional promotion of a real tool, shown under the labs */
   callout?: Callout;
   /** order = order in the list */
   labs: Lab[];
