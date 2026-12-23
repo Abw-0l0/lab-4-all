@@ -331,9 +331,10 @@ git tag v0.1.1
 git push && git push --tags
 ```
 
-That workflow needs an **`NPM_TOKEN`** repository secret (npm → Access Tokens →
-Granular, with publish rights on `kube-canvas`). Without it the run fails at the
-final step, having already built and tested.
+That workflow needs no npm token. It uses trusted publishing: npm accepts the
+release because `kube-canvas-release.yml` in this repository is listed as the
+trusted publisher (npm → `kube-canvas` → Settings → Trusted publishing). Renaming
+the workflow file or the repository means updating it there as well.
 
 ---
 

@@ -9,7 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # required for npm provenance, which this repo is public enough to use
+      # npm trusted publishing signs in with this instead of a stored token,
+      # and provenance needs it too
       id-token: write
 
     steps:
@@ -17,9 +18,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          # Trusted publishing needs npm 11.5.1+, which ships with Node 24.
+          # No npm cache here: a release installs everything fresh.
+          node-version: '24'
           registry-url: https://registry.npmjs.org
-          cache: npm
 
       - run: npm ci --foreground-scripts
 
@@ -38,5 +40,3 @@ jobs:
       # prepack builds server + web, so the tarball can never lack the UI.
       - name: Publish
         run: npm publish -w kube-canvas --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
